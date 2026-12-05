@@ -10,20 +10,39 @@
 <meta property="og:site_name" content="千间回廊">
 <meta property="og:title" content="千间回廊">
 <meta property="og:description" content="拨一下弦，整座楼阁就重新排列。四千五百多间和风木屋层层叠叠，没有尽头，全部在浏览器里实时渲染。">
-<meta property="og:url" content="https://qingchu9909.github.io/qianjian-huilang/">
-<meta property="og:image" content="https://qingchu9909.github.io/qianjian-huilang/og.jpg">
+<meta property="og:url" content="https://qianjian.ovoe.cc.cd/">
+<meta property="og:image" content="https://qianjian.ovoe.cc.cd/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="夜色里层层叠叠的和风木构楼阁，纸拉门透出暖光">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070504'/%3E%3Crect x='20' y='12' width='24' height='38' rx='2' fill='%23ffb054'/%3E%3Cpath d='M20 25h24M20 37h24M32 12v38' stroke='%23a3501f' stroke-width='2'/%3E%3Cpath d='M16 12h32M16 50h32M22 50v6M42 50v6' stroke='%23e8553a' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="preload" href="fonts/noto-serif-sc-500.woff2?v=ebbda3b735" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="vendor/three.module.min.js?v=ebbda3b735">
+<link rel="preload" href="fonts/noto-serif-sc-500.woff2?v=0da5b140f8" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three.module.min.js?v=0da5b140f8">
+<!-- 十八张 512 像素小图跟 three.js 一起开始下，不等脚本跑起来再发；加载代码里的 fetch 会直接接上这些预取 -->
+<link rel="preload" href="tex/wood_d.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/wood_n.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/wood_r.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/floor_d.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/floor_n.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/floor_r.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/cedar_d.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/cedar_n.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/cedar_r.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/tatami_d.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/tatami_n.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/tatami_r.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/plaster_d.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/plaster_n.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/plaster_r.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/lacq_d.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/lacq_n.s.webp?v=0da5b140f8" as="fetch" crossorigin>
+<link rel="preload" href="tex/lacq_r.s.webp?v=0da5b140f8" as="fetch" crossorigin>
 <style>
 /* 标题和遮罩文字用的宋体：只截了页面上用到的那一百多个字（Noto Serif SC，SIL OFL） */
-@font-face{font-family:"QJ Serif";font-weight:500;font-display:swap;src:url("fonts/noto-serif-sc-500.woff2?v=ebbda3b735") format("woff2")}
-@font-face{font-family:"QJ Serif";font-weight:700;font-display:swap;src:url("fonts/noto-serif-sc-700.woff2?v=ebbda3b735") format("woff2")}
+@font-face{font-family:"QJ Serif";font-weight:500;font-display:swap;src:url("fonts/noto-serif-sc-500.woff2?v=0da5b140f8") format("woff2")}
+@font-face{font-family:"QJ Serif";font-weight:700;font-display:swap;src:url("fonts/noto-serif-sc-700.woff2?v=0da5b140f8") format("woff2")}
 :root{
   /* 单一夜景：灯笼的暖光压在木头的深褐上，字用纸色；画面是主角，信息贴边 */
   --night:#070504;
@@ -127,7 +146,7 @@ addEventListener('load',function(){setTimeout(function(){if(window.__qjBoot)retu
 /* ════ 01_core.js ════ */
 /* ───────────── 启动 ───────────── */
 window.__qjBoot=1;   /* 外壳里的看门脚本靠它判断：浏览器是不是太旧、连这段脚本都没跑起来 */
-const BUILD='ebbda3b735';
+const BUILD='0da5b140f8';
 const $=id=>document.getElementById(id);
 /* 遇到没法继续的状况就定格：提示留在遮罩上、亮出“重新加载”，之后的进度和成功路径都不许再盖掉它 */
 let HALTED=false;
@@ -368,6 +387,7 @@ async function fetchImage(url,onBytes){
         if(res.body&&res.body.getReader){const rd=res.body.getReader(),chunks=[];for(;;){const {done,value}=await rd.read();if(done)break;kick();chunks.push(value);got+=value.length;onBytes(got,total);}blob=new Blob(chunks,{type:'image/jpeg'});}
         else{blob=await res.blob();got=blob.size;onBytes(got,total||got);}
       }finally{clearTimeout(wd);}
+      if(/\.webp\b/.test(url))blob=new Blob([blob],{type:'image/webp'});
       const img=new Image(),src=URL.createObjectURL(blob);img.src=src;
       try{await img.decode();}finally{URL.revokeObjectURL(src);}
       return img;
@@ -375,23 +395,40 @@ async function fetchImage(url,onBytes){
   }
   throw err;
 }
-async function loadTextures(onProgress){
-  const R=rng(7),sets=['wood','floor','cedar','tatami','plaster','lacq'],parts=[['d',true],['n',false],['r',false]];
-  /* 每张图的进度：还没收到响应头的按 200 KB 估，免得进度条一开始就冲到头；有一张失败就不再报，免得进度文字盖掉出错提示 */
+const H2=(()=>{try{const n=performance.getEntriesByType('navigation')[0];return !!n&&/^(h2|h3)/.test(n.nextHopProtocol||'');}catch(e){return false;}})();
+const PHOTO=[];for(const s of ['wood','floor','cedar','tatami','plaster','lacq'])for(const [part,srgb] of [['d',true],['n',false],['r',false]])PHOTO.push({key:s+'_'+part,srgb});
+/* 一整套实拍贴图：ext 是文件后缀；每张图的进度还没收到响应头的按 est 字节估，免得进度条一开始就冲到头；有一张失败就不再报，免得进度文字盖掉出错提示。
+   partial：缺几张也算数，没取到的就不在结果里（后台下的高清图用它，到了几张换几张） */
+async function fetchPhotoSet(ext,est,onProgress,partial=false){
   const prog=[];let shown=0,failed=false;
-  const report=()=>{if(failed)return;let a=0,b=0;for(const p of prog){a+=p[0];b+=p[1]||Math.max(p[0],200000);}const f=b?Math.min(a/b,0.99):0;if(f>shown){shown=f;onProgress&&onProgress(f);}};
-  /* 最多同时下六张：HTTP/1.1 下浏览器本来也只开六条连接，多出来的在浏览器里排队，卡死计时会在请求还没发出时就开始走；拿到名额再发请求、再计时 */
-  const POOL=6,waiters=[];let active=0;
+  const report=()=>{if(failed||!onProgress)return;let a=0,b=0;for(const p of prog){a+=p[0];b+=p[1]||Math.max(p[0],est);}const f=b?Math.min(a/b,0.99):0;if(f>shown){shown=f;onProgress(f);}};
+  /* HTTP/1.1 下最多同时下六张：浏览器本来也只开六条连接，多出来的在浏览器里排队，卡死计时会在请求还没发出时就开始走；拿到名额再发请求、再计时。
+     HTTP/2、3 一条连接能同时走所有请求，就一次全发出去，省掉几轮来回的等待 */
+  const POOL=H2?PHOTO.length:6,waiters=[];let active=0;
   const acquire=()=>active<POOL?(active++,Promise.resolve()):new Promise(r=>waiters.push(r));
   const release=()=>{const w=waiters.shift();if(w)w();else active--;};
-  const jobs=[];
-  for(const s of sets)for(const [part,srgb] of parts){
-    const slot=[0,0];prog.push(slot);
-    jobs.push(acquire().then(()=>fetchImage(`tex/${s}_${part}.jpg?v=${BUILD}`,(got,total)=>{slot[0]=got;slot[1]=total;report();}).finally(release))
-      .catch(()=>{failed=true;throw new Error(`贴图 ${s}_${part} 没取到，可能是网络断了一下`);})
-      .then(img=>{TEX[s+'_'+part]=texOpts(new THREE.Texture(img),srgb);}));
+  const out={};
+  await Promise.all(PHOTO.map(({key})=>{const slot=[0,0];prog.push(slot);
+    return acquire().then(()=>fetchImage(`tex/${key}${ext}?v=${BUILD}`,(got,total)=>{slot[0]=got;slot[1]=total;report();}).finally(release))
+      .then(img=>{out[key]=img;},()=>{if(partial)return;failed=true;throw new Error(`贴图 ${key} 没取到，可能是网络断了一下`);});}));
+  onProgress&&onProgress(1);return out;
+}
+/* 能解 WebP 就先下一套 512 像素的小图（一共九十来 KB）把楼搭起来，1024 像素的高清图在后台接着下，到了整套换上；
+   解不了 WebP 的老浏览器照旧整套下 JPG。TEX_HI 是高清图那一套：没取到的那几张留着小图，一张都没取到就是 null */
+const WEBP_OK=new Promise(r=>{const i=new Image();i.onload=()=>r(i.width===1&&i.height===1);i.onerror=()=>r(false);
+  i.src='data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA';});
+let TEX_HI=null,TEX_HI_IMGS=null;
+function texUpgrade(key){const t=TEX[key],img=TEX_HI_IMGS&&TEX_HI_IMGS[key];if(!t||!img||t.image===img)return false;
+  /* 小图换大图：显卡上为小图分的空间放不下大图，先放掉旧的，下一帧按新尺寸重新分配 */
+  t.dispose();t.image=img;t.needsUpdate=true;return true;}
+async function loadTextures(onProgress){
+  const R=rng(7);let imgs=null;
+  if(await WEBP_OK){
+    try{imgs=await fetchPhotoSet('.s.webp',6000,onProgress);}catch(e){imgs=null;}
+    if(imgs)TEX_HI=fetchPhotoSet('.webp',90000,null,true).then(m=>Object.keys(m).length?(TEX_HI_IMGS=m):null,()=>null);
   }
-  await Promise.all(jobs);onProgress&&onProgress(1);
+  if(!imgs)imgs=await fetchPhotoSet('.jpg',200000,onProgress);
+  for(const {key,srgb} of PHOTO)TEX[key]=texOpts(new THREE.Texture(imgs[key]),srgb);
   TEX.flatN=px(128,128,255,false);TEX.white=px(255,255,255,true);TEX.rMid=px(150,150,150,false);TEX.rLow=px(70,70,70,false);TEX.rHigh=px(225,225,225,false);
   TEX.paper=texFrom(paintPaper(R,false));TEX.lampPaper=texFrom(paintLampPaper(R));TEX.heri=texFrom(paintHeri(R));TEX.cloth=texFrom(paintCloth(R));
   const tile=paintTile(R);TEX.tile=texFrom(tile.color);TEX.tileN=texFrom(tile.normal,false);TEX.brass=texFrom(paintBrass(R));
@@ -1265,8 +1302,9 @@ function buildImpostor(g1,MU){
   const sc=new THREE.Scene();sc.add(mesh);
   const hx=OH+0.06,E=OH+EAVE+0.06,Eo=OH+EAVE,yA=-0.12,yB=TOPY,cells=[];
   for(let s=0;s<4;s++)cells.push({x:s*512,y:0,w:512,h:304});cells.push({x:0,y:304,w:512,h:512},{x:512,y:304,w:512,h:512});
-  const fog=G.uFog.value.clone(),spec=G.uSpec.value,pc=renderer.getClearColor(new THREE.Color()),pa=renderer.getClearAlpha();
-  G.uFog.value.set(0,1e6,2e6,0);G.uSpec.value=0;
+  /* 拍替身时关掉雾、高光和拨弦的闪光与光波：拨弦灯效是实时叠加的，拍进贴图就会一直亮着 */
+  const fog=G.uFog.value.clone(),spec=G.uSpec.value,pulse=G.uPulse.value,wave=G.uWave.value.clone(),pc=renderer.getClearColor(new THREE.Color()),pa=renderer.getClearAlpha();
+  G.uFog.value.set(0,1e6,2e6,0);G.uSpec.value=0;G.uPulse.value=0;G.uWave.value.z=0;
   rt.scissorTest=false;rt.viewport.set(0,0,AW,AH);renderer.setRenderTarget(rt);renderer.setClearColor(0x080503,1);renderer.clear();
   const cam=new THREE.OrthographicCamera(-1,1,1,-1,0.1,60),am=mesh.geometry.attributes.aMask;
   const shoot=(c,cell,n,up,w,h,mask)=>{am.array[0]=mask;am.needsUpdate=true;
@@ -1278,7 +1316,7 @@ function buildImpostor(g1,MU){
   for(let s=0;s<4;s++){const n=rot(s,[0,0,1]);shoot([n[0]*hx,(yA+yB)/2,n[2]*hx],cells[s],n,[0,1,0],2*hx,yB-yA,4095+(7<<16));}
   shoot([0,2,0],cells[4],[0,1,0],[0,0,-1],2*E,2*E,1048575);
   shoot([0,1,0],cells[5],[0,-1,0],[0,0,1],2*E,2*E,1048575);
-  rt.scissorTest=false;rt.viewport.set(0,0,AW,AH);G.uFog.value.copy(fog);G.uSpec.value=spec;renderer.setRenderTarget(null);renderer.setClearColor(pc,pa);
+  rt.scissorTest=false;rt.viewport.set(0,0,AW,AH);G.uFog.value.copy(fog);G.uSpec.value=spec;G.uPulse.value=pulse;G.uWave.value.copy(wave);renderer.setRenderTarget(null);renderer.setClearColor(pc,pa);
   for(const m of mats)m.dispose();
   /* 盒子：四个立面、顶、底，再加四面可隐藏的庇 */
   const P=[],U=[],T=[],I=[];
@@ -1579,13 +1617,17 @@ async function init(){
   const show=()=>say(`正在取木纹、裱纸、描金… ${pct}%`+(slowNet?'\n网络有点慢，第一次打开要多等一会儿':''));
   const slowT=setTimeout(()=>{slowNet=true;show();},8000);show();
   try{await loadTextures(f=>{bar.style.transform=`scaleX(${f.toFixed(3)})`;pct=Math.round(f*100);show();});}finally{clearTimeout(slowT);}
+  /* 三个时间点留在浏览器的性能记录里（qj-tex 贴图可用、qj-ready 揭幕、qj-hi 高清换完），查加载快慢时看 */
+  performance.mark&&performance.mark('qj-tex');
   $('bar').classList.add('done');await breathe();
   /* “几秒搭成”只算本机搭建的时间，不算下载 */
   const t0=performance.now();
   say('正在立柱、铺席、糊纸门…');const B=buildRoom();B.zone=[RH,OH+0.03];const g0=B.geometry(0),g1=B.geometry(1);await breathe();
   say('正在点灯，等光影落定…');const lm=bakeLightmap(B,g0),MU=moduleUniforms(B,lm,9);await breathe();
   const m0=instanced(g0,makeMaterials(g0,MU,false,9,true),SMALL?40:170),m1=instanced(g1,makeMaterials(g1,MU,true,5),SMALL?420:1700);
-  say('正在给远处的楼拍照存档…');const imp=buildImpostor(g1,MU);await breathe();
+  /* 网快的话，高清贴图这时已经到了：直接换上，远处的楼也就用高清图来拍 */
+  if(TEX_HI_IMGS)for(const {key} of PHOTO)texUpgrade(key);
+  say('正在给远处的楼拍照存档…');let imp=buildImpostor(g1,MU);await breathe();
   const ig=new THREE.BufferGeometry();ig.setIndex(imp.geo.index);for(const k of ['position','uv','aTag'])ig.setAttribute(k,imp.geo.attributes[k]);
   const cap2=6000,mk=(n,fill)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(cap2*n).fill(fill),n);a.setUsage(THREE.DynamicDrawUsage);return a;};
   ig.setAttribute('aMask',mk(1,1048575));ig.setAttribute('aVar',mk(4,0));
@@ -1603,20 +1645,32 @@ async function init(){
   const ms=Math.round(performance.now()-t0),tris=g0.userData.tris+roof.geo.userData.tris+stage.geo.userData.tris+deck.geo.userData.tris+stair.geo.userData.tris;
   const base=`<span>${WORLD.counts.rooms.toLocaleString('zh-CN')} 间屋</span> · <span>${WORLD.counts.stairs*5} 跑楼梯</span> · <span>${(ms/1000).toFixed(1)} 秒搭成</span>`;
   $('stats').innerHTML=base;
-  window.__c={B,g0,g1,lm,imp,m0,m1,m2,roof,stage,deck,stair,D,G,POST,WORLD,BT,LODQ,SHOTS,renderer,scene,camera,strum,setShot,ms,tris,
+  window.__c={TEX,texHi:()=>TEX_HI,B,g0,g1,lm,imp,m0,m1,m2,roof,stage,deck,stair,D,G,POST,WORLD,BT,LODQ,SHOTS,renderer,scene,camera,strum,setShot,ms,tris,
     step:(dt=0)=>{D.now+=dt;frame(D.now,dt);return D.i+':'+D.t.toFixed(3);},freeze:v=>{D.frozen=v;},get scale(){return scale;},
     look:(e,a,f)=>{D.frozen=true;G.uTime.value=D.now;camera.position.set(...e);camera.up.set(0,1,0);camera.lookAt(...a);camera.fov=f||55;camera.updateProjectionMatrix();camera.updateMatrixWorld();camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
       worldUpdate(D.now,0,camera);POST.fade=1;renderer.setRenderTarget(POST.main);renderer.setClearColor(BG,0);renderer.clear();renderer.render(scene,camera);POST.fo=0;renderPost(camera);autofocus(0);return 'ok';}};
   /* 搭建途中显卡把画面收回去了：不揭幕，留着提示和“重新加载” */
   if(HALTED)return;
   $('veil').classList.add('gone');D.ready=true;
+  performance.mark&&performance.mark('qj-ready');
+  /* 揭幕之后高清贴图才到：每帧换三张，免得一下子卡住一帧；全部换完，再用高清图给远处的楼重拍一次 */
+  /* 换图和重拍那几帧的帧间隔不算进自动降档的统计：那是一次性的上传开销，不是场景跑不动 */
+  let upQ=null,upShoot=false,upSkip=0;
+  if(TEX_HI)TEX_HI.then(m=>{if(m&&!HALTED&&PHOTO.some(p=>m[p.key]&&TEX[p.key].image!==m[p.key]))upQ=PHOTO.map(p=>p.key);});
+  const upgradeStep=()=>{
+    if(upShoot){upShoot=false;upSkip=2;const n=buildImpostor(g1,MU);m2.material.uniforms.tImp.value=n.tex;imp.rt.dispose();n.geo.dispose();imp=n;window.__c.imp=n;performance.mark&&performance.mark('qj-hi');return;}
+    if(!upQ)return;let k=0;while(upQ.length&&k<3){const key=upQ.shift();if(texUpgrade(key)){renderer.initTexture(TEX[key]);k++;}}
+    upSkip=2;
+    if(!upQ.length){upQ=null;upShoot=true;}};
+  window.__c.upgradeStep=upgradeStep;
   /* 主循环：帧时间长了就降一点分辨率和细节范围，宽裕了再升回来 */
   let last=performance.now(),acc=0,nf=0,slow=0,fast=0,fpsT=0,fpsN=0,longN=0;
   /* 跑不动时依次让步：先缩细节范围，再降分辨率，最后连景深也关掉 */
   /* 跑不动时依次让步：先少画远处的细节，再关景深（省下约三成），最后才降分辨率 */
   const degrade=()=>{if(LODQ.k>0.62)LODQ.k=Math.max(0.6,LODQ.k-0.14);else if(POST.dofOn){POST.dofOn=false;resize(true);}else if(scale>0.5){scale=Math.max(0.5,scale-0.12);resize(false);}};
   const tick=tn=>{requestAnimationFrame(tick);const raw=(tn-last)/1000;last=tn;if(D.frozen||document.hidden)return;const dt=Math.min(raw,0.1);D.now+=dt;
-    resize(false);frame(D.now,dt);
+    resize(false);upgradeStep();frame(D.now,dt);
+    if(upSkip>0){upSkip--;acc=0;nf=0;longN=0;return;}
     /* 标题卡片从画面真正出现在眼前才开始计时 */
     if(!quietArmed){quietArmed=true;armQuiet(11000);}
     /* 从后台切回来、或窗口被挡住时，浏览器会把动画限到每秒一两帧：偶尔一帧很长不算卡；连着四帧都这么长，那是真跑不动，直接降一档 */

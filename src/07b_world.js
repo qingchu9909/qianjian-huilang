@@ -170,8 +170,9 @@ function buildImpostor(g1,MU){
   const sc=new THREE.Scene();sc.add(mesh);
   const hx=OH+0.06,E=OH+EAVE+0.06,Eo=OH+EAVE,yA=-0.12,yB=TOPY,cells=[];
   for(let s=0;s<4;s++)cells.push({x:s*512,y:0,w:512,h:304});cells.push({x:0,y:304,w:512,h:512},{x:512,y:304,w:512,h:512});
-  const fog=G.uFog.value.clone(),spec=G.uSpec.value,pc=renderer.getClearColor(new THREE.Color()),pa=renderer.getClearAlpha();
-  G.uFog.value.set(0,1e6,2e6,0);G.uSpec.value=0;
+  /* 拍替身时关掉雾、高光和拨弦的闪光与光波：拨弦灯效是实时叠加的，拍进贴图就会一直亮着 */
+  const fog=G.uFog.value.clone(),spec=G.uSpec.value,pulse=G.uPulse.value,wave=G.uWave.value.clone(),pc=renderer.getClearColor(new THREE.Color()),pa=renderer.getClearAlpha();
+  G.uFog.value.set(0,1e6,2e6,0);G.uSpec.value=0;G.uPulse.value=0;G.uWave.value.z=0;
   rt.scissorTest=false;rt.viewport.set(0,0,AW,AH);renderer.setRenderTarget(rt);renderer.setClearColor(0x080503,1);renderer.clear();
   const cam=new THREE.OrthographicCamera(-1,1,1,-1,0.1,60),am=mesh.geometry.attributes.aMask;
   const shoot=(c,cell,n,up,w,h,mask)=>{am.array[0]=mask;am.needsUpdate=true;
@@ -183,7 +184,7 @@ function buildImpostor(g1,MU){
   for(let s=0;s<4;s++){const n=rot(s,[0,0,1]);shoot([n[0]*hx,(yA+yB)/2,n[2]*hx],cells[s],n,[0,1,0],2*hx,yB-yA,4095+(7<<16));}
   shoot([0,2,0],cells[4],[0,1,0],[0,0,-1],2*E,2*E,1048575);
   shoot([0,1,0],cells[5],[0,-1,0],[0,0,1],2*E,2*E,1048575);
-  rt.scissorTest=false;rt.viewport.set(0,0,AW,AH);G.uFog.value.copy(fog);G.uSpec.value=spec;renderer.setRenderTarget(null);renderer.setClearColor(pc,pa);
+  rt.scissorTest=false;rt.viewport.set(0,0,AW,AH);G.uFog.value.copy(fog);G.uSpec.value=spec;G.uPulse.value=pulse;G.uWave.value.copy(wave);renderer.setRenderTarget(null);renderer.setClearColor(pc,pa);
   for(const m of mats)m.dispose();
   /* 盒子：四个立面、顶、底，再加四面可隐藏的庇 */
   const P=[],U=[],T=[],I=[];

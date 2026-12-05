@@ -10,8 +10,8 @@
 <meta property="og:site_name" content="千间回廊">
 <meta property="og:title" content="千间回廊">
 <meta property="og:description" content="拨一下弦，整座楼阁就重新排列。四千五百多间和风木屋层层叠叠，没有尽头，全部在浏览器里实时渲染。">
-<meta property="og:url" content="https://qingchu9909.github.io/qianjian-huilang/">
-<meta property="og:image" content="https://qingchu9909.github.io/qianjian-huilang/og.jpg">
+<meta property="og:url" content="https://qianjian.ovoe.cc.cd/">
+<meta property="og:image" content="https://qianjian.ovoe.cc.cd/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="夜色里层层叠叠的和风木构楼阁，纸拉门透出暖光">
@@ -20,6 +20,25 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preload" href="fonts/noto-serif-sc-500.woff2?v=__BUILD__" as="font" type="font/woff2" crossorigin>
 <link rel="modulepreload" href="vendor/three.module.min.js?v=__BUILD__">
+<!-- 十八张 512 像素小图跟 three.js 一起开始下，不等脚本跑起来再发；加载代码里的 fetch 会直接接上这些预取 -->
+<link rel="preload" href="tex/wood_d.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/wood_n.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/wood_r.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/floor_d.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/floor_n.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/floor_r.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/cedar_d.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/cedar_n.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/cedar_r.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/tatami_d.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/tatami_n.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/tatami_r.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/plaster_d.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/plaster_n.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/plaster_r.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/lacq_d.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/lacq_n.s.webp?v=__BUILD__" as="fetch" crossorigin>
+<link rel="preload" href="tex/lacq_r.s.webp?v=__BUILD__" as="fetch" crossorigin>
 <style>
 /* 标题和遮罩文字用的宋体：只截了页面上用到的那一百多个字（Noto Serif SC，SIL OFL） */
 @font-face{font-family:"QJ Serif";font-weight:500;font-display:swap;src:url("fonts/noto-serif-sc-500.woff2?v=__BUILD__") format("woff2")}

@@ -4,7 +4,7 @@
 
 四千五百多间和风木屋围着一口没有底的竖井层层叠叠：纸拉门透出暖光，朱红的桥和楼梯横穿过去，有的楼侧着长、有的倒挂。每一扇纸门、每一道木纹的光影都在浏览器里现场算出来，没有视频、没有预渲染。
 
-**在线观看：** https://qingchu9909.github.io/qianjian-huilang/
+**在线观看：** https://qianjian.ovoe.cc.cd/
 
 ![千间回廊](og.jpg)
 
@@ -22,6 +22,7 @@
 - [three.js](https://threejs.org/) r170 只负责最底层的绘制；房间、栏杆、屋顶、桥、楼梯、筝都是代码一块块拼出来的
 - 一间屋子的光照在打开页面时用 GPU 烘焙一次，之后几千间屋子共用，每间再按自己的门开多少、灯多亮现场混合
 - 远处的楼用四面拍好的「替身」，越远越省
+- 打开时先下一套 512 像素的 WebP 小贴图（九十来 KB）把楼搭起来，1024 像素的高清贴图在后台接着下，到了再换上；不支持 WebP 的浏览器照旧下 JPG
 - 每座楼有自己的脾气：有的灯火通明，有的整层熄着，偶尔一座偏冷白；障壁画有青松、墨竹、红枫三幅，每间屋各挂一幅
 - 后期：景深（每个镜头有自己的焦点和光圈，拖动视角时自动对焦）、薄雾里的灯晕、泛光、ACES 色调映射、暗角、胶片颗粒
 
@@ -32,7 +33,9 @@ python3 build.py              # 把 src/ 拼成 index.html
 python3 -m http.server 8000   # 然后打开 http://localhost:8000
 ```
 
-要改画面就改 `src/` 里的文件再跑一次 `build.py`；`index.html` 是生成出来的。
+要改画面就改 `src/` 里的文件再跑一次 `build.py`；`index.html` 是生成出来的。换了 `tex/` 里的 JPG，先跑 `python3 tex_webp.py` 重新生成 WebP，再跑 `build.py`。
+
+网站部署在 Cloudflare Pages（项目名 `qianjian-huilang`），`_headers` 是那边的缓存规则。改完跑 `sh deploy.sh` 就会重新生成并发布；GitHub Pages 上的旧地址 https://qingchu9909.github.io/qianjian-huilang/ 也照常能打开。
 
 ## 素材
 

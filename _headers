@@ -1,0 +1,8 @@
+# Cloudflare Pages 的缓存规则。贴图、three.js、字体的地址都带构建号（?v=…），换过文件地址就变，所以可以放心让浏览器存一年；
+# index.html 不在这里，按默认每次都问一下服务器有没有新版。
+/tex/*
+  Cache-Control: public, max-age=31536000, immutable
+/vendor/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -15,7 +15,7 @@ assert '</script' not in js
 out = shell.replace('/*__JS__*/', js)
 
 h = hashlib.sha1(out.encode('utf-8'))
-for pat in ('tex/*.jpg', 'vendor/*', 'fonts/*.woff2'):
+for pat in ('tex/*.jpg', 'tex/*.webp', 'vendor/*', 'fonts/*.woff2'):
     for f in sorted(glob.glob(os.path.join(here, pat))):
         h.update(os.path.relpath(f, here).replace(os.sep, '/').encode('utf-8'))
         h.update(open(f, 'rb').read())

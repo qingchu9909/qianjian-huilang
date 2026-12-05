@@ -185,6 +185,7 @@ async function fetchImage(url,onBytes){
         if(res.body&&res.body.getReader){const rd=res.body.getReader(),chunks=[];for(;;){const {done,value}=await rd.read();if(done)break;kick();chunks.push(value);got+=value.length;onBytes(got,total);}blob=new Blob(chunks,{type:'image/jpeg'});}
         else{blob=await res.blob();got=blob.size;onBytes(got,total||got);}
       }finally{clearTimeout(wd);}
+      if(/\.webp\b/.test(url))blob=new Blob([blob],{type:'image/webp'});
       const img=new Image(),src=URL.createObjectURL(blob);img.src=src;
       try{await img.decode();}finally{URL.revokeObjectURL(src);}
       return img;
@@ -192,23 +193,40 @@ async function fetchImage(url,onBytes){
   }
   throw err;
 }
-async function loadTextures(onProgress){
-  const R=rng(7),sets=['wood','floor','cedar','tatami','plaster','lacq'],parts=[['d',true],['n',false],['r',false]];
-  /* 每张图的进度：还没收到响应头的按 200 KB 估，免得进度条一开始就冲到头；有一张失败就不再报，免得进度文字盖掉出错提示 */
+const H2=(()=>{try{const n=performance.getEntriesByType('navigation')[0];return !!n&&/^(h2|h3)/.test(n.nextHopProtocol||'');}catch(e){return false;}})();
+const PHOTO=[];for(const s of ['wood','floor','cedar','tatami','plaster','lacq'])for(const [part,srgb] of [['d',true],['n',false],['r',false]])PHOTO.push({key:s+'_'+part,srgb});
+/* 一整套实拍贴图：ext 是文件后缀；每张图的进度还没收到响应头的按 est 字节估，免得进度条一开始就冲到头；有一张失败就不再报，免得进度文字盖掉出错提示。
+   partial：缺几张也算数，没取到的就不在结果里（后台下的高清图用它，到了几张换几张） */
+async function fetchPhotoSet(ext,est,onProgress,partial=false){
   const prog=[];let shown=0,failed=false;
-  const report=()=>{if(failed)return;let a=0,b=0;for(const p of prog){a+=p[0];b+=p[1]||Math.max(p[0],200000);}const f=b?Math.min(a/b,0.99):0;if(f>shown){shown=f;onProgress&&onProgress(f);}};
-  /* 最多同时下六张：HTTP/1.1 下浏览器本来也只开六条连接，多出来的在浏览器里排队，卡死计时会在请求还没发出时就开始走；拿到名额再发请求、再计时 */
-  const POOL=6,waiters=[];let active=0;
+  const report=()=>{if(failed||!onProgress)return;let a=0,b=0;for(const p of prog){a+=p[0];b+=p[1]||Math.max(p[0],est);}const f=b?Math.min(a/b,0.99):0;if(f>shown){shown=f;onProgress(f);}};
+  /* HTTP/1.1 下最多同时下六张：浏览器本来也只开六条连接，多出来的在浏览器里排队，卡死计时会在请求还没发出时就开始走；拿到名额再发请求、再计时。
+     HTTP/2、3 一条连接能同时走所有请求，就一次全发出去，省掉几轮来回的等待 */
+  const POOL=H2?PHOTO.length:6,waiters=[];let active=0;
   const acquire=()=>active<POOL?(active++,Promise.resolve()):new Promise(r=>waiters.push(r));
   const release=()=>{const w=waiters.shift();if(w)w();else active--;};
-  const jobs=[];
-  for(const s of sets)for(const [part,srgb] of parts){
-    const slot=[0,0];prog.push(slot);
-    jobs.push(acquire().then(()=>fetchImage(`tex/${s}_${part}.jpg?v=${BUILD}`,(got,total)=>{slot[0]=got;slot[1]=total;report();}).finally(release))
-      .catch(()=>{failed=true;throw new Error(`贴图 ${s}_${part} 没取到，可能是网络断了一下`);})
-      .then(img=>{TEX[s+'_'+part]=texOpts(new THREE.Texture(img),srgb);}));
+  const out={};
+  await Promise.all(PHOTO.map(({key})=>{const slot=[0,0];prog.push(slot);
+    return acquire().then(()=>fetchImage(`tex/${key}${ext}?v=${BUILD}`,(got,total)=>{slot[0]=got;slot[1]=total;report();}).finally(release))
+      .then(img=>{out[key]=img;},()=>{if(partial)return;failed=true;throw new Error(`贴图 ${key} 没取到，可能是网络断了一下`);});}));
+  onProgress&&onProgress(1);return out;
+}
+/* 能解 WebP 就先下一套 512 像素的小图（一共九十来 KB）把楼搭起来，1024 像素的高清图在后台接着下，到了整套换上；
+   解不了 WebP 的老浏览器照旧整套下 JPG。TEX_HI 是高清图那一套：没取到的那几张留着小图，一张都没取到就是 null */
+const WEBP_OK=new Promise(r=>{const i=new Image();i.onload=()=>r(i.width===1&&i.height===1);i.onerror=()=>r(false);
+  i.src='data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA';});
+let TEX_HI=null,TEX_HI_IMGS=null;
+function texUpgrade(key){const t=TEX[key],img=TEX_HI_IMGS&&TEX_HI_IMGS[key];if(!t||!img||t.image===img)return false;
+  /* 小图换大图：显卡上为小图分的空间放不下大图，先放掉旧的，下一帧按新尺寸重新分配 */
+  t.dispose();t.image=img;t.needsUpdate=true;return true;}
+async function loadTextures(onProgress){
+  const R=rng(7);let imgs=null;
+  if(await WEBP_OK){
+    try{imgs=await fetchPhotoSet('.s.webp',6000,onProgress);}catch(e){imgs=null;}
+    if(imgs)TEX_HI=fetchPhotoSet('.webp',90000,null,true).then(m=>Object.keys(m).length?(TEX_HI_IMGS=m):null,()=>null);
   }
-  await Promise.all(jobs);onProgress&&onProgress(1);
+  if(!imgs)imgs=await fetchPhotoSet('.jpg',200000,onProgress);
+  for(const {key,srgb} of PHOTO)TEX[key]=texOpts(new THREE.Texture(imgs[key]),srgb);
   TEX.flatN=px(128,128,255,false);TEX.white=px(255,255,255,true);TEX.rMid=px(150,150,150,false);TEX.rLow=px(70,70,70,false);TEX.rHigh=px(225,225,225,false);
   TEX.paper=texFrom(paintPaper(R,false));TEX.lampPaper=texFrom(paintLampPaper(R));TEX.heri=texFrom(paintHeri(R));TEX.cloth=texFrom(paintCloth(R));
   const tile=paintTile(R);TEX.tile=texFrom(tile.color);TEX.tileN=texFrom(tile.normal,false);TEX.brass=texFrom(paintBrass(R));

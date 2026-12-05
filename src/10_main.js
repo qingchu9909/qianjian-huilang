@@ -75,13 +75,17 @@ async function init(){
   const show=()=>say(`正在取木纹、裱纸、描金… ${pct}%`+(slowNet?'\n网络有点慢，第一次打开要多等一会儿':''));
   const slowT=setTimeout(()=>{slowNet=true;show();},8000);show();
   try{await loadTextures(f=>{bar.style.transform=`scaleX(${f.toFixed(3)})`;pct=Math.round(f*100);show();});}finally{clearTimeout(slowT);}
+  /* 三个时间点留在浏览器的性能记录里（qj-tex 贴图可用、qj-ready 揭幕、qj-hi 高清换完），查加载快慢时看 */
+  performance.mark&&performance.mark('qj-tex');
   $('bar').classList.add('done');await breathe();
   /* “几秒搭成”只算本机搭建的时间，不算下载 */
   const t0=performance.now();
   say('正在立柱、铺席、糊纸门…');const B=buildRoom();B.zone=[RH,OH+0.03];const g0=B.geometry(0),g1=B.geometry(1);await breathe();
   say('正在点灯，等光影落定…');const lm=bakeLightmap(B,g0),MU=moduleUniforms(B,lm,9);await breathe();
   const m0=instanced(g0,makeMaterials(g0,MU,false,9,true),SMALL?40:170),m1=instanced(g1,makeMaterials(g1,MU,true,5),SMALL?420:1700);
-  say('正在给远处的楼拍照存档…');const imp=buildImpostor(g1,MU);await breathe();
+  /* 网快的话，高清贴图这时已经到了：直接换上，远处的楼也就用高清图来拍 */
+  if(TEX_HI_IMGS)for(const {key} of PHOTO)texUpgrade(key);
+  say('正在给远处的楼拍照存档…');let imp=buildImpostor(g1,MU);await breathe();
   const ig=new THREE.BufferGeometry();ig.setIndex(imp.geo.index);for(const k of ['position','uv','aTag'])ig.setAttribute(k,imp.geo.attributes[k]);
   const cap2=6000,mk=(n,fill)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(cap2*n).fill(fill),n);a.setUsage(THREE.DynamicDrawUsage);return a;};
   ig.setAttribute('aMask',mk(1,1048575));ig.setAttribute('aVar',mk(4,0));
@@ -99,20 +103,32 @@ async function init(){
   const ms=Math.round(performance.now()-t0),tris=g0.userData.tris+roof.geo.userData.tris+stage.geo.userData.tris+deck.geo.userData.tris+stair.geo.userData.tris;
   const base=`<span>${WORLD.counts.rooms.toLocaleString('zh-CN')} 间屋</span> · <span>${WORLD.counts.stairs*5} 跑楼梯</span> · <span>${(ms/1000).toFixed(1)} 秒搭成</span>`;
   $('stats').innerHTML=base;
-  window.__c={B,g0,g1,lm,imp,m0,m1,m2,roof,stage,deck,stair,D,G,POST,WORLD,BT,LODQ,SHOTS,renderer,scene,camera,strum,setShot,ms,tris,
+  window.__c={TEX,texHi:()=>TEX_HI,B,g0,g1,lm,imp,m0,m1,m2,roof,stage,deck,stair,D,G,POST,WORLD,BT,LODQ,SHOTS,renderer,scene,camera,strum,setShot,ms,tris,
     step:(dt=0)=>{D.now+=dt;frame(D.now,dt);return D.i+':'+D.t.toFixed(3);},freeze:v=>{D.frozen=v;},get scale(){return scale;},
     look:(e,a,f)=>{D.frozen=true;G.uTime.value=D.now;camera.position.set(...e);camera.up.set(0,1,0);camera.lookAt(...a);camera.fov=f||55;camera.updateProjectionMatrix();camera.updateMatrixWorld();camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
       worldUpdate(D.now,0,camera);POST.fade=1;renderer.setRenderTarget(POST.main);renderer.setClearColor(BG,0);renderer.clear();renderer.render(scene,camera);POST.fo=0;renderPost(camera);autofocus(0);return 'ok';}};
   /* 搭建途中显卡把画面收回去了：不揭幕，留着提示和“重新加载” */
   if(HALTED)return;
   $('veil').classList.add('gone');D.ready=true;
+  performance.mark&&performance.mark('qj-ready');
+  /* 揭幕之后高清贴图才到：每帧换三张，免得一下子卡住一帧；全部换完，再用高清图给远处的楼重拍一次 */
+  /* 换图和重拍那几帧的帧间隔不算进自动降档的统计：那是一次性的上传开销，不是场景跑不动 */
+  let upQ=null,upShoot=false,upSkip=0;
+  if(TEX_HI)TEX_HI.then(m=>{if(m&&!HALTED&&PHOTO.some(p=>m[p.key]&&TEX[p.key].image!==m[p.key]))upQ=PHOTO.map(p=>p.key);});
+  const upgradeStep=()=>{
+    if(upShoot){upShoot=false;upSkip=2;const n=buildImpostor(g1,MU);m2.material.uniforms.tImp.value=n.tex;imp.rt.dispose();n.geo.dispose();imp=n;window.__c.imp=n;performance.mark&&performance.mark('qj-hi');return;}
+    if(!upQ)return;let k=0;while(upQ.length&&k<3){const key=upQ.shift();if(texUpgrade(key)){renderer.initTexture(TEX[key]);k++;}}
+    upSkip=2;
+    if(!upQ.length){upQ=null;upShoot=true;}};
+  window.__c.upgradeStep=upgradeStep;
   /* 主循环：帧时间长了就降一点分辨率和细节范围，宽裕了再升回来 */
   let last=performance.now(),acc=0,nf=0,slow=0,fast=0,fpsT=0,fpsN=0,longN=0;
   /* 跑不动时依次让步：先缩细节范围，再降分辨率，最后连景深也关掉 */
   /* 跑不动时依次让步：先少画远处的细节，再关景深（省下约三成），最后才降分辨率 */
   const degrade=()=>{if(LODQ.k>0.62)LODQ.k=Math.max(0.6,LODQ.k-0.14);else if(POST.dofOn){POST.dofOn=false;resize(true);}else if(scale>0.5){scale=Math.max(0.5,scale-0.12);resize(false);}};
   const tick=tn=>{requestAnimationFrame(tick);const raw=(tn-last)/1000;last=tn;if(D.frozen||document.hidden)return;const dt=Math.min(raw,0.1);D.now+=dt;
-    resize(false);frame(D.now,dt);
+    resize(false);upgradeStep();frame(D.now,dt);
+    if(upSkip>0){upSkip--;acc=0;nf=0;longN=0;return;}
     /* 标题卡片从画面真正出现在眼前才开始计时 */
     if(!quietArmed){quietArmed=true;armQuiet(11000);}
     /* 从后台切回来、或窗口被挡住时，浏览器会把动画限到每秒一两帧：偶尔一帧很长不算卡；连着四帧都这么长，那是真跑不动，直接降一档 */
