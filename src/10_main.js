@@ -8,7 +8,7 @@ function resize(force){
 }
 const D={i:0,t:0,auto:true,struck:false,cut:null,fade:0,roll:0,r0:0,r1:0,rt0:-99,yaw:0,pitch:0,lastLook:-99,shake:0,lastStrum:-99,now:0,ready:false,frozen:false};
 const CS={e:[0,0,0],a:[0,0,0],u:[0,1,0],f:50},_qy=new THREE.Quaternion(),_qx=new THREE.Quaternion(),_qz=new THREE.Quaternion(),_v=new THREE.Vector3(),X1=new THREE.Vector3(1,0,0),Y1=new THREE.Vector3(0,1,0),Z1=new THREE.Vector3(0,0,1);
-function setShot(i){D.i=i;D.t=0;D.struck=false;D.roll=D.r0=D.r1=0;D.rt0=-99;$('shot').textContent=SHOTS[i].n;
+function setShot(i){POST.afSnap=true;POST.afGen++;POST.afH.length=0;D.i=i;D.t=0;D.struck=false;D.roll=D.r0=D.r1=0;D.rt0=-99;$('shot').textContent=SHOTS[i].n;
   if(SHOTS[i].door){const h=WORLD.hero;h.o[2]=h.oT[2]=0;}}
 function cutTo(i){if(D.cut)return;D.cut={to:i,ph:0};}
 function strum(rollDir,manual){
@@ -39,12 +39,16 @@ function directorUpdate(now,dt){
   camera.quaternion.multiply(_qy).multiply(_qx).multiply(_qz);
   camera.fov=CS.f*(camera.aspect<1?1.18:1);camera.updateProjectionMatrix();camera.updateMatrixWorld();camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
   POST.fade=D.fade;
+  /* 焦点：镜头写了 fo 就用它（true=对准镜头瞄的那个点，数字=固定距离，函数=随镜头进度变），观众拖开视角后交给自动对焦 */
+  {const f=S2.fo,look=Math.abs(D.yaw)+Math.abs(D.pitch)>0.04;
+   POST.fo=!f||look?0:f===true?Math.hypot(CS.a[0]-CS.e[0],CS.a[1]-CS.e[1],CS.a[2]-CS.e[2]):typeof f==='function'?f(D.t):f;}
 }
 /* 浮尘：跟着镜头走的一小团暖色微粒 */
 function makeDust(){
   const n=SMALL?300:800,P=new Float32Array(n*3),S=new Float32Array(n),R=rng(4);for(let i=0;i<n;i++){P[i*3]=R()*18;P[i*3+1]=R()*18;P[i*3+2]=R()*18;S[i]=R();}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('aS',new THREE.BufferAttribute(S,1));
-  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uTime:G.uTime,uPx:{value:1}},
+  /* 只往颜色上加，不碰 alpha（那里存着薄雾量） */
+  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,uniforms:{uTime:G.uTime,uPx:{value:1}},
     vertexShader:`attribute float aS; uniform float uTime; uniform float uPx; varying float vA;
       void main(){ vec3 p=position+vec3(sin(uTime*0.11+aS*40.0)*0.5,uTime*(0.03+aS*0.05),cos(uTime*0.09+aS*31.0)*0.5);
         p=mod(p-cameraPosition+9.0,18.0)-9.0+cameraPosition; vec4 mv=viewMatrix*vec4(p,1.0); float d=-mv.z;
@@ -58,11 +62,13 @@ function frame(now,dt){
   directorUpdate(now,dt);worldUpdate(now,dt,camera);
   {const wt=now-D.lastStrum;G.uWave.value.set(wt*33,5+wt*2.2,wt<9?1.25*Math.exp(-wt*0.5):0,0);G.uWaveO.value.set(0,PER*Math.round(camera.position.y/PER)+1,0);}
   if(dust)dust.material.uniforms.uPx.value=H/Math.tan(camera.fov*Math.PI/360)*0.012;
-  renderer.setRenderTarget(POST.main);renderer.setClearColor(BG,1);renderer.clear();renderer.render(scene,camera);
-  renderPost();
+  {const r0=LODQ.r0*LODQ.k;G.uDet.value.set(r0*0.55,r0*0.96);DET_S.value.set(Math.max(r0*0.62,16),Math.max(r0*0.98,25));}
+  POST.ap=SHOTS[D.i].ap||1;
+  renderer.setRenderTarget(POST.main);renderer.setClearColor(BG,0);renderer.clear();renderer.render(scene,camera);
+  renderPost(camera);autofocus(dt);
 }
 let BG=new THREE.Color();
-const moduleOf=(B,cap,nl,lite)=>{const geo=B.geometry(0),lm=bakeLightmap(B,geo),MU=moduleUniforms(B,lm,nl),mesh=instanced(geo,makeMaterials(geo,MU,lite,nl),cap);return {B,geo,lm,MU,mesh};};
+const moduleOf=(B,cap,nl,lite)=>{const geo=B.geometry(0),lm=bakeLightmap(B,geo),MU=moduleUniforms(B,lm,nl);MU.uDet=DET_S;const mesh=instanced(geo,makeMaterials(geo,MU,lite,nl),cap);return {B,geo,lm,MU,mesh};};
 async function init(){
   /* 下载贴图要看网速：进度条＋百分比；八秒还没下完就补一句（单独计时，进度停住时也会出现） */
   const bar=$('bar').firstElementChild;let pct=0,slowNet=false;
@@ -74,7 +80,7 @@ async function init(){
   const t0=performance.now();
   say('正在立柱、铺席、糊纸门…');const B=buildRoom();B.zone=[RH,OH+0.03];const g0=B.geometry(0),g1=B.geometry(1);await breathe();
   say('正在点灯，等光影落定…');const lm=bakeLightmap(B,g0),MU=moduleUniforms(B,lm,9);await breathe();
-  const m0=instanced(g0,makeMaterials(g0,MU,false,9),SMALL?40:170),m1=instanced(g1,makeMaterials(g1,MU,true,5),SMALL?420:1700);
+  const m0=instanced(g0,makeMaterials(g0,MU,false,9,true),SMALL?40:170),m1=instanced(g1,makeMaterials(g1,MU,true,5),SMALL?420:1700);
   say('正在给远处的楼拍照存档…');const imp=buildImpostor(g1,MU);await breathe();
   const ig=new THREE.BufferGeometry();ig.setIndex(imp.geo.index);for(const k of ['position','uv','aTag'])ig.setAttribute(k,imp.geo.attributes[k]);
   const cap2=6000,mk=(n,fill)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(cap2*n).fill(fill),n);a.setUsage(THREE.DynamicDrawUsage);return a;};
@@ -96,13 +102,15 @@ async function init(){
   window.__c={B,g0,g1,lm,imp,m0,m1,m2,roof,stage,deck,stair,D,G,POST,WORLD,BT,LODQ,SHOTS,renderer,scene,camera,strum,setShot,ms,tris,
     step:(dt=0)=>{D.now+=dt;frame(D.now,dt);return D.i+':'+D.t.toFixed(3);},freeze:v=>{D.frozen=v;},get scale(){return scale;},
     look:(e,a,f)=>{D.frozen=true;G.uTime.value=D.now;camera.position.set(...e);camera.up.set(0,1,0);camera.lookAt(...a);camera.fov=f||55;camera.updateProjectionMatrix();camera.updateMatrixWorld();camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
-      worldUpdate(D.now,0,camera);POST.fade=1;renderer.setRenderTarget(POST.main);renderer.setClearColor(BG,1);renderer.clear();renderer.render(scene,camera);renderPost();return 'ok';}};
+      worldUpdate(D.now,0,camera);POST.fade=1;renderer.setRenderTarget(POST.main);renderer.setClearColor(BG,0);renderer.clear();renderer.render(scene,camera);POST.fo=0;renderPost(camera);autofocus(0);return 'ok';}};
   /* 搭建途中显卡把画面收回去了：不揭幕，留着提示和“重新加载” */
   if(HALTED)return;
   $('veil').classList.add('gone');D.ready=true;
   /* 主循环：帧时间长了就降一点分辨率和细节范围，宽裕了再升回来 */
   let last=performance.now(),acc=0,nf=0,slow=0,fast=0,fpsT=0,fpsN=0,longN=0;
-  const degrade=()=>{if(LODQ.k>0.62)LODQ.k=Math.max(0.6,LODQ.k-0.14);else if(scale>0.5){scale=Math.max(0.5,scale-0.12);resize(false);}};
+  /* 跑不动时依次让步：先缩细节范围，再降分辨率，最后连景深也关掉 */
+  /* 跑不动时依次让步：先少画远处的细节，再关景深（省下约三成），最后才降分辨率 */
+  const degrade=()=>{if(LODQ.k>0.62)LODQ.k=Math.max(0.6,LODQ.k-0.14);else if(POST.dofOn){POST.dofOn=false;resize(true);}else if(scale>0.5){scale=Math.max(0.5,scale-0.12);resize(false);}};
   const tick=tn=>{requestAnimationFrame(tick);const raw=(tn-last)/1000;last=tn;if(D.frozen||document.hidden)return;const dt=Math.min(raw,0.1);D.now+=dt;
     resize(false);frame(D.now,dt);
     /* 标题卡片从画面真正出现在眼前才开始计时 */

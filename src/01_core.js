@@ -34,7 +34,7 @@ const SMALL=COARSE||Math.min(screen.width,screen.height)<700;
 const canvas=$('gl');
 const breathe=()=>new Promise(r=>setTimeout(r,16));
 let renderer=null;
-try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});}catch(e){renderer=null;}
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,premultipliedAlpha:false,powerPreference:'high-performance'})   /* premultipliedAlpha 关掉：主画面的 alpha 通道存的是薄雾量，清屏时雾色不能被它乘黑 */;}catch(e){renderer=null;}
 if(!renderer||!renderer.capabilities.isWebGL2){halt('这个浏览器不支持 WebGL2，画面无法生成。\n请换用新版 Chrome、Edge、Safari 或 Firefox 打开。',false);throw new Error('no webgl2');}
 renderer.outputColorSpace=THREE.LinearSRGBColorSpace;
 renderer.setPixelRatio(1);

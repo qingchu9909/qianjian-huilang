@@ -5,9 +5,14 @@ const QR=[];for(let f=0;f<2;f++)for(let r=0;r<4;r++){const c=Math.round(Math.cos
 const cellKey=(i,k)=>i+','+k,modN=j=>((j%NS)+NS)%NS;
 const rollDoor=R=>{const a=R();return a<0.56?0:a<0.76?0.25+R()*0.5:1;};
 const rollGain=R=>{const g=R();return g<0.13?0.05+R()*0.1:g<0.4?0.3+R()*0.3:0.72+R()*0.42;};
-function mkStorey(R,j,kind){
-  const g=kind?0.75+R()*0.3:rollGain(R),st={j,kind,mask:1048575,g,gT:g,pg:g,o:[0,0,0,0],oT:[0,0,0,0],po:[0,0,0,0],pend:0,seed:R(),warm:Math.pow(R(),2.2)*0.9,fixed:false,props:0};
-  if(!kind){for(let s=0;s<3;s++)st.o[s]=st.oT[s]=rollDoor(R);st.props=(R()<0.7?1:0)|(R()<0.55?2:0)|(R()<0.65?4:0);}
+/* 后加的随机量（明暗结构、障壁画、门全开的屋子）单独用一个发生器，原来的楼群布局一格不动 */
+const VR=rng(90210);
+/* gm = 这间屋所在位置的明暗倍数；open = 三面门全开的概率；pv = 挂哪幅障壁画（0 松 1 竹 2 枫） */
+function mkStorey(R,j,kind,gm=1,open=0.05){
+  const g=kind?0.75+R()*0.3:rollGain(R),st={j,kind,mask:1048575,g,gT:g,pg:g,gm,dk:0,op:open,pv:0,o:[0,0,0,0],oT:[0,0,0,0],po:[0,0,0,0],pend:0,seed:R(),warm:Math.pow(R(),2.2)*0.9,fixed:false,props:0};
+  if(!kind){for(let s=0;s<3;s++)st.o[s]=st.oT[s]=rollDoor(R);st.props=(R()<0.7?1:0)|(R()<0.55?2:0)|(R()<0.65?4:0);
+    st.g=st.gT=st.pg=g*gm;const q=VR();st.pv=q<0.5?0:q<0.77?1:2;
+    if(VR()<open){for(let s=0;s<3;s++)st.o[s]=st.oT[s]=1;st.g=st.gT=st.pg=Math.max(st.g,0.85);}}
   return st;
 }
 function quat9(q,out){const m=new THREE.Matrix4().makeRotationFromQuaternion(q).elements;out[0]=m[0];out[1]=m[1];out[2]=m[2];out[3]=m[4];out[4]=m[5];out[5]=m[6];out[6]=m[8];out[7]=m[9];out[8]=m[10];return out;}
@@ -26,6 +31,8 @@ function genWorld(){
     if(ring===3){const w=Math.abs(k)>=Math.abs(i)?(k>0?2:0):(i>0?3:1),a=R(),sL=a<0.4?0:a<0.8?2:a<0.93?1:3;r=(w-sL+4)%4;}
     if(hero)r=0;if(west)r=1;
     const T={i,k,x:i*PITCH,z:k*PITCH,r,flip:!hero&&!west&&R()<0.14,a0:0,a1:0,t0:-99,dur:1,still:hero,anchor:hero||west,ev:[1,1,2,2,3,0][Math.floor(R()*6)],ph:Math.floor(R()*3),st:[],cuts:[],dist:Math.hypot(i,k)*PITCH,seed:R()};
+    /* 每座塔的脾气：2 灯火通明、门开得多；1 冷清，大半熄着；0 寻常。贴着竖井的那一圈是近景，冷清的少放。tw 是整座塔的色温偏移（少数偏冷白），bk 是沿高度明暗起伏的两个周期 */
+    {const m=VR();T.mood=T.anchor?2:ring===3?(m<0.3?2:m<0.38?1:0):m<0.22?2:m<0.5?1:0;T.tw=VR()<0.12?-0.55:(VR()-0.4)*0.5;T.bk=[5+Math.floor(VR()*5),VR()*TAU,2+Math.floor(VR()*3),VR()*TAU];}
     W.cell.set(cellKey(i,k),T);W.towers.push(T);}
   const cut=(i,k,slot,w)=>{const T=W.cell.get(cellKey(i,k));if(!T)return;T.flip=false;T.cuts.push({s:modN(slot),sb:modN(slot-1),sL:(w-T.r+4)%4});};
   /* —— 筝台和两座桥 —— */
@@ -75,7 +82,13 @@ function genWorld(){
       const gap=left-len<5?0:2+Math.floor(R()*3);for(let q=0;q<len;q++)present[modN(pos+q)]=1;
       tops.push(T.flip?modN(pos-1):modN(pos+len));
       pos+=len+gap;left-=len+gap;}
-    for(let j=0;j<NS;j++)if(present[j]){const st=mkStorey(R,j,0);let ev=0;
+    const band=j=>clamp(0.5+0.32*Math.sin(TAU*T.bk[0]*j/NS+T.bk[1])+0.18*Math.sin(TAU*T.bk[2]*j/NS+T.bk[3]),0,1);
+    /* 筝台上下那几层、贴着竖井的一圈，是镜头凑得最近的地方：不让它成片熄灯 */
+    const inner=Math.max(Math.abs(T.i),Math.abs(T.k))===3&&T.mood!==1;
+    for(let j=0;j<NS;j++)if(present[j]){const b=band(j),near=inner&&(j<=3||j>=NS-2);let gm=T.mood===2?1.0+0.3*b:T.mood===1?0.08+0.6*b*b:0.4+0.85*sstep(0.15,0.7,b);if(near)gm=Math.max(gm,0.85);
+        const st=mkStorey(R,j,0,gm,T.mood===2||near?0.16:0.05);let ev=0;
+        st.dk=near?0:T.mood===1?0.28:b<0.22?0.75:0;if(VR()<st.dk)st.g=st.gT=st.pg=0.012;   /* 整间熄灯 */
+        st.warm=clamp(st.warm+T.tw,-0.6,1);
         if(T.ev>0&&(j+T.ph)%T.ev===0)for(let sL=0;sL<4;sL++){let w=(sL+T.r)%4;if(T.flip&&w%2===0)w=2-w;const d=DIRS[w];if(!W.cell.has(cellKey(T.i+d[0],T.k+d[1])))ev|=1<<sL;}
         st.mask=4095+(ev<<12)+(st.props<<16);T.st.push(st);W.counts.rooms++;}
     for(const j of tops)if(!present[j])T.st.push(mkStorey(R,j,1));
@@ -90,10 +103,10 @@ function genWorld(){
 const LODQ={r0:SMALL?12:30,r1:SMALL?30:80,k:1};
 const BT={};
 function batchOf(mesh){const g=mesh.geometry;return {mesh,M:mesh.instanceMatrix.array,K:g.attributes.aMask.array,O:g.attributes.aOpen?g.attributes.aOpen.array:null,V:g.attributes.aVar.array,n:0,cap:mesh.cap};}
-function put(b,Q,x,y,z,mask,o,g,seed,warm){
+function put(b,Q,x,y,z,mask,o,g,seed,warm,pv){
   const i=b.n++,M=b.M,a=i*16,c=i*4;
   M[a]=Q[0];M[a+1]=Q[1];M[a+2]=Q[2];M[a+3]=0;M[a+4]=Q[3];M[a+5]=Q[4];M[a+6]=Q[5];M[a+7]=0;M[a+8]=Q[6];M[a+9]=Q[7];M[a+10]=Q[8];M[a+11]=0;M[a+12]=x;M[a+13]=y;M[a+14]=z;M[a+15]=1;
-  b.K[i]=mask;if(b.O){b.O[c]=o[0];b.O[c+1]=o[1];b.O[c+2]=o[2];b.O[c+3]=o[3];}b.V[c]=seed;b.V[c+1]=g;b.V[c+2]=warm;b.V[c+3]=0;
+  b.K[i]=mask;if(b.O){b.O[c]=o[0];b.O[c+1]=o[1];b.O[c+2]=o[2];b.O[c+3]=o[3];}b.V[c]=seed;b.V[c+1]=g;b.V[c+2]=warm;b.V[c+3]=pv||0;
 }
 function flush(b){const m=b.mesh,g=m.geometry;m.count=b.n;if(!b.n)return;
   for(const at of [m.instanceMatrix,g.attributes.aMask,g.attributes.aOpen,g.attributes.aVar]){if(!at)continue;at.clearUpdateRanges();at.addUpdateRange(0,b.n*at.itemSize);at.needsUpdate=true;}}
@@ -111,7 +124,7 @@ function worldUpdate(now,dt,camera){
     const o=st.o,oT=st.oT;o[0]+=(oT[0]-o[0])*KD;o[1]+=(oT[1]-o[1])*KD;o[2]+=(oT[2]-o[2])*KD;st.g+=(st.gT-st.g)*KG;
     if(st.kind){if(BR.n<BR.cap)put(BR,Q,ox,oy,oz,1048575,ZERO4,st.g,st.seed,st.warm*0.5);return;}
     let b=d2<R0?B0:d2<R1?B1:B2;if(b.n>=b.cap){b=b===B0?B1:B2;if(b.n>=b.cap){b=B2;if(b.n>=b.cap)return;}}
-    put(b,Q,ox,oy,oz,mask,o,st.g,st.seed,st.warm);
+    put(b,Q,ox,oy,oz,mask,o,st.g,st.seed,st.warm,st.pv);
   };
   for(const T of W.towers){
     const hx=T.x-cx,hz=T.z-cz;if(hx*hx+hz*hz>RMAX2)continue;
@@ -139,7 +152,8 @@ function worldStrum(now){
   const R=rng(strumSeed++*7919+13),W=WORLD;
   for(const T of W.towers){
     if(!T.still&&R()<0.74){const d=(1+Math.floor(R()*3))*(R()<0.5?-1:1);T.a0=T.off===undefined?T.a1:T.off;T.a1=T.a1+d;T.t0=now+0.3+T.dist*0.03+R()*0.5;T.dur=2.5+Math.abs(d)*0.6+R()*0.9;}
-    for(const st of T.st){if(st.kind||st.fixed||R()>0.62)continue;st.pend=now+0.15+T.dist*0.032+R()*1.1;st.po[0]=rollDoor(R);st.po[1]=rollDoor(R);st.po[2]=rollDoor(R);st.pg=R()<0.3?rollGain(R):st.gT;}
+    for(const st of T.st){if(st.kind||st.fixed||R()>0.62)continue;st.pend=now+0.15+T.dist*0.032+R()*1.1;st.po[0]=rollDoor(R);st.po[1]=rollDoor(R);st.po[2]=rollDoor(R);st.pg=R()<0.3?(R()<st.dk?0.012:rollGain(R)*st.gm):st.gT;
+      if(R()<st.op){st.po[0]=st.po[1]=st.po[2]=1;st.pg=Math.max(st.pg,0.85);}}
   }
   for(const F of W.fins){
     if(F.cluster){const u=clamp((now-F.t0)/F.dur,0,1);_q.copy(F.qa).slerp(F.qb,easeIO(u));F.qa.copy(_q);_ax.set(R()<0.5?1:0,0,0);if(!_ax.x)_ax.z=1;_q2.setFromAxisAngle(_ax,(R()<0.5?-1:1)*Math.PI/2);F.qb.multiply(_q2);F.t0=now+0.4+R()*0.8;F.dur=3.2+R()*1.2;}

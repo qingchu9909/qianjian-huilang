@@ -1,6 +1,6 @@
 /* ───────────── 运行时材质：烘焙光 × 实拍贴图，加上灯和纸门在漆面、地板上的反光 ───────────── */
 const NR=4;
-const G={uTime:{value:0},uLmGain:{value:1},uSpec:{value:1},uAmb:{value:new THREE.Vector3(0.030,0.019,0.011)},uFog:{value:new THREE.Vector4(0.0105,104,132,0)},
+const G={uTime:{value:0},uLmGain:{value:1},uSpec:{value:1},uAmb:{value:new THREE.Vector3(0.030,0.019,0.011)},uFog:{value:new THREE.Vector4(0.0105,104,132,0.024)},uDet:{value:new THREE.Vector2(18,29)},
   uFogA:{value:new THREE.Vector3(0.050,0.022,0.008)},uFogB:{value:new THREE.Vector3(0.012,0.010,0.012)},uPane:{value:new THREE.Vector4(PANE.w,PANE.h,PANE.cx,PANE.cy)},uPulse:{value:0},uWave:{value:new THREE.Vector4(0,6,0,0)},uWaveO:{value:new THREE.Vector3()}};
 const VS_MOD=`
 attribute vec2 aLm; attribute vec3 aTint; attribute vec3 aSlide; attribute vec3 aGlow; attribute vec3 aMeta;
@@ -26,7 +26,9 @@ void main(){
 const FS_COMMON=`
 uniform vec4 uFog; uniform vec3 uFogA; uniform vec3 uFogB;
 vec3 applyFog(vec3 col,float d){ float f=max(1.0-exp(-d*uFog.x),smoothstep(uFog.y,uFog.z,d)); vec3 fc=mix(uFogA,uFogB,smoothstep(18.0,110.0,d)); return mix(col,fc,f); }
-vec3 lampTint(vec4 v,float pulse,float t){ float g=v.y*(1.0+pulse*(0.5*sin(t*31.0+v.x*40.0)+0.5*sin(t*17.0+v.x*90.0))*0.4); return g*mix(vec3(1.0),vec3(1.16,0.80,0.54),v.z); }`;
+float haze(float d){ return 1.0-exp(-d*uFog.w); }
+vec3 lampTint(vec4 v,float pulse,float t){ float g=v.y*(1.0+pulse*(0.5*sin(t*31.0+v.x*40.0)+0.5*sin(t*17.0+v.x*90.0))*0.4);
+  return g*(v.z>=0.0?mix(vec3(1.0),vec3(1.16,0.80,0.54),v.z):mix(vec3(1.0),vec3(0.78,0.98,1.26),-v.z)); }`;
 const FS_MOD=`
 uniform sampler2D tAlb; uniform sampler2D tNrm; uniform sampler2D tRgh; uniform sampler2D tLm;
 uniform vec4 uMat; uniform vec4 uMat2;
@@ -34,6 +36,10 @@ uniform vec4 uLampP[NL]; uniform vec4 uLampC[NL];
 #if NRC>0
 uniform vec3 uRc[NRC]; uniform vec3 uRn[NRC]; uniform vec3 uRu[NRC]; uniform vec3 uRv[NRC]; uniform vec3 uRcol[NRC]; uniform vec2 uRh[NRC];
 #endif
+#ifdef PAINT
+uniform sampler2D tAlt;
+#endif
+uniform vec2 uDet;
 uniform vec2 uZone; uniform float uLmGain; uniform float uSpec; uniform float uTime; uniform float uPulse; uniform vec3 uAmb; uniform vec4 uPane;
 varying vec3 vL; varying vec3 vN; varying vec2 vUv; varying vec2 vLm; varying vec3 vTint; varying vec3 vGlow; varying vec3 vCamL; varying vec3 vW; varying vec4 vVar; varying float vMode; varying float vWave;
 ${FS_COMMON}
@@ -51,9 +57,23 @@ float ggx(vec3 N,vec3 V,vec3 L,float a,float aw){
   return D*Gv*ndl;
 }
 void main(){
-  float kind=uMat2.x;
-  if(kind>2.5){ gl_FragColor=vec4(applyFog(vec3(0.0035,0.003,0.003),length(vW-cameraPosition)),1.0); return; }
+  float kind=uMat2.x, dist=length(vW-cameraPosition);
+  /* alpha：细件输出“还剩几成”，只给多重采样按覆盖率淡出用（远处的细栏杆不再闪，也不会突然冒出来），不写进画面；其余写“隔着多少薄雾”，后期拿去做光晕 */
+  #ifdef DETAIL
+  #ifdef DETAIL_C
+  float dd=length(vCamL-vec3(0.0,1.65,0.0));   /* 房间：按屋心到镜头的距离，整间屋的细件一起淡，和换模型用的是同一个距离 */
+  #else
+  float dd=dist;
+  #endif
+  float outA=1.0-smoothstep(uDet.x,uDet.y,dd); if(outA<=0.0) discard;
+  #else
+  float outA=haze(dist);
+  #endif
+  if(kind>2.5){ gl_FragColor=vec4(applyFog(vec3(0.0035,0.003,0.003),dist),outA); return; }
   vec3 tex=texture2D(tAlb,vUv).rgb;
+  #ifdef PAINT
+  if(vMode>4.5&&vVar.w>0.5) tex=texture2D(tAlt,vec2(vUv.x,vUv.y-(vVar.w>1.5?0.0:0.5))).rgb;
+  #endif
   vec3 alb=tex*vTint;
   vec3 Ng=normalize(vN);
   #ifdef LITE
@@ -114,8 +134,8 @@ void main(){
   } else {
     col=tex*vGlow*lampGain*(0.75+0.25*bump)+tex*lm*0.2;
   }
-  col=applyFog(col,length(vW-cameraPosition));
-  gl_FragColor=vec4(col,1.0);
+  col=applyFog(col,dist);
+  gl_FragColor=vec4(col,outA);
 }`;
 /* 每种材质的参数：贴图、粗糙度（缩放、偏移）、法线强度、F0、类型（0 普通 1 纸 2 灯罩 3 暗面）、金属度 */
 function matParams(name){
@@ -128,7 +148,7 @@ function matParams(name){
     case 'plaster':return {a:T.plaster_d,n:T.plaster_n,r:T.plaster_r,m:[1.0,0.0,1.0,0.03],k:0};
     case 'lacq':return {a:T.lacq_d,n:T.lacq_n,r:T.lacq_r,m:[0.5,0.0,0.5,0.06],k:0};
     case 'paper':return {a:T.paper,n:T.flatN,r:T.rHigh,m:[1,0,0,0.03],k:1};
-    case 'fusuma':return {a:T.fusuma,n:T.flatN,r:T.rMid,m:[0.75,0,0,0.05],k:0};
+    case 'fusuma':return {a:T.fusuma,alt:T.fusuma2,n:T.flatN,r:T.rMid,m:[0.75,0,0,0.05],k:0};
     case 'heri':return {a:T.heri,n:T.flatN,r:T.rHigh,m:[1,0,0,0.03],k:0};
     case 'cloth':return {a:T.cloth,n:T.flatN,r:T.rHigh,m:[1,0,0,0.03],k:0};
     case 'tile':return {a:T.tile,n:T.tileN,r:T.rLow,m:[1.0,0.05,1.0,0.06],k:0};
@@ -138,6 +158,8 @@ function matParams(name){
   }
 }
 /* 模块共用的那组 uniform：光照图、灯、发光矩形 */
+/* 桥、筝台、屋顶这些不分远近模型的构件，细件淡出的距离单独定（房间的要赶在换成远景模型之前淡完） */
+const DET_S={value:new THREE.Vector2(18,29)};
 function moduleUniforms(B,lm,nl){
   const LP=[],LC=[],Rc=[],Rn=[],Ru=[],Rv=[],Rcol=[],Rh=[];
   for(let i=0;i<nl;i++){const l=B.lamps[i];LP.push(l?new THREE.Vector4(l.p[0],l.p[1],l.p[2],l.radius):new THREE.Vector4(0,-999,0,0.1));LC.push(l?new THREE.Vector4(l.c[0]*l.power,l.c[1]*l.power,l.c[2]*l.power,l.room):new THREE.Vector4(0,0,0,0));}
@@ -146,11 +168,15 @@ function moduleUniforms(B,lm,nl){
   return {nl,nr:Math.min(B.rects.length,NR),tLm:{value:lm.tex},uLampP:{value:LP},uLampC:{value:LC},uRc:{value:Rc},uRn:{value:Rn},uRu:{value:Ru},uRv:{value:Rv},uRcol:{value:Rcol},uRh:{value:Rh},uZone:{value:new THREE.Vector2(B.zone?B.zone[0]:0,B.zone?B.zone[1]:1e9)}};
 }
 /* lite = 远处用的省事版：不做法线贴图和纸门反光，只算前 nl 盏灯 */
-function makeMaterials(geo,MU,lite,nl){
+function makeMaterials(geo,MU,lite,nl,roomDet){
   const {nl:nAll,nr,uRc,uRn,uRu,uRv,uRcol,uRh,...U}=MU,n=Math.min(nl||nAll,nAll),nrc=lite?0:nr,cut=u=>({value:u.value.slice(0,nrc)});
   const RU=nrc?{uRc:cut(uRc),uRn:cut(uRn),uRu:cut(uRu),uRv:cut(uRv),uRcol:cut(uRcol),uRh:cut(uRh)}:{};
-  return geo.userData.mats.map(name=>{const p=matParams(name),defines={NL:n,NRC:nrc};if(lite)defines.LITE=1;
-    return new THREE.ShaderMaterial({vertexShader:VS_MOD,fragmentShader:FS_MOD,defines,uniforms:{...G,...U,...RU,uLampP:{value:U.uLampP.value.slice(0,n)},uLampC:{value:U.uLampC.value.slice(0,n)},tAlb:{value:p.a},tNrm:{value:p.n},tRgh:{value:p.r},uMat:{value:new THREE.Vector4(...p.m)},uMat2:{value:new THREE.Vector4(p.k,p.metal||0,0,lite?1:0)}}});});
+  return geo.userData.mats.map((name,gi)=>{const p=matParams(name),defines={NL:n,NRC:nrc},det=!!(geo.userData.detail&&geo.userData.detail[gi]);
+    if(lite)defines.LITE=1;if(det){defines.DETAIL=1;if(roomDet)defines.DETAIL_C=1;}if(p.alt)defines.PAINT=1;
+    const m=new THREE.ShaderMaterial({vertexShader:VS_MOD,fragmentShader:FS_MOD,defines,uniforms:{...G,...U,...RU,uLampP:{value:U.uLampP.value.slice(0,n)},uLampC:{value:U.uLampC.value.slice(0,n)},tAlb:{value:p.a},tNrm:{value:p.n},tRgh:{value:p.r},...(p.alt?{tAlt:{value:p.alt}}:{}),uMat:{value:new THREE.Vector4(...p.m)},uMat2:{value:new THREE.Vector4(p.k,p.metal||0,0,lite?1:0)}}});
+    /* 细件的 alpha 只用来算覆盖率；混合方式设成“颜色照写、alpha 不动”，画面 alpha 里的薄雾量就不会被它盖掉 */
+    if(det){m.alphaToCoverage=true;m.blending=THREE.CustomBlending;m.blendEquation=THREE.AddEquation;m.blendSrc=THREE.OneFactor;m.blendDst=THREE.ZeroFactor;m.blendSrcAlpha=THREE.ZeroFactor;m.blendDstAlpha=THREE.OneFactor;}
+    return m;});
 }
 /* 给一份几何配上实例属性，做成可以摆很多份的网格 */
 function instanced(geoSrc,mats,cap){
@@ -178,6 +204,6 @@ uniform sampler2D tImp; uniform float uTime; uniform float uPulse;
 varying vec2 vUv; varying vec3 vW; varying vec4 vVar; varying float vWave;
 ${FS_COMMON}
 void main(){
-  vec3 c=texture2D(tImp,vUv).rgb*lampTint(vVar,uPulse,uTime)*(1.0+vWave);
-  gl_FragColor=vec4(applyFog(c,length(vW-cameraPosition)),1.0);
+  vec3 c=texture2D(tImp,vUv).rgb*lampTint(vVar,uPulse,uTime)*(1.0+vWave); float dist=length(vW-cameraPosition);
+  gl_FragColor=vec4(applyFog(c,dist),haze(dist));
 }`;

@@ -47,7 +47,7 @@ function bFusuma(B,cx,track,i){
   B.push(cx,0,z);B.tint=[0.16,0.14,0.14];
   B.box('lacq',-hw+f/2,y0+h/2,0,f,h,0.026,{skip:'UD'});B.box('lacq',hw-f/2,y0+h/2,0,f,h,0.026,{skip:'UD'});B.box('lacq',0,y0+h-f/2,0,pw-2*f,f,0.026,{skip:'EW'});B.box('lacq',0,y0+f/2,0,pw-2*f,f,0.026,{skip:'EW'});
   B.tint=[1,1,1];const u0=lerp(A[0],A[2],(3-i)/4),u1=lerp(A[0],A[2],(4-i)/4);
-  B.quad('fusuma',[hw-f,y0+f,-0.009],[-(pw-2*f),0,0],[0,h-2*f,0],{uv:[u0,A[1],u1,A[3]],d:40});
+  B.mode=5;B.quad('fusuma',[hw-f,y0+f,-0.009],[-(pw-2*f),0,0],[0,h-2*f,0],{uv:[u0,A[1],u1,A[3]],d:40});B.mode=0;   /* mode 5 = 这一面是障壁画，每间屋可以换一幅 */
   B.tint=[0.92,0.86,0.76];B.quad('fusuma',[-hw+f,y0+f,0.009],[pw-2*f,0,0],[0,h-2*f,0],{uv:[K[0]+0.02,K[1]+0.02,K[0]+0.2,K[3]-0.08],d:40});
   B.detail=true;B.tint=[0.5,0.42,0.3];const px=(i===1||i===0)?hw-0.09:-hw+0.09;
   B.box('brass',px,y0+0.86,-0.011,0.045,0.075,0.006,{skip:'S'});B.box('brass',px,y0+0.86,0.011,0.045,0.075,0.006,{skip:'N'});

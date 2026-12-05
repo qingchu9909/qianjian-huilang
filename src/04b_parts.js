@@ -14,9 +14,10 @@ function bToro(B,x,y,z,h,power,postTint=VERM){
   B.tint=INK;B.box('lacq',0,h+0.015,0,s+0.07,0.03,s+0.07);
   B.glow=vmul(LANT,3.2+power*0.35);B.tint=[1,1,1];
   for(let k=0;k<4;k++){B.push(0,0,0,k*TAU/4);B.quad('lampPaper',[-s/2,h0,s/2],[s,0,0],[0,h1-h0,0],{uv:[0.1,0.05,0.9,0.95],d:32});B.pop();}
-  B.glow=[0,0,0];B.tint=INK;
+  B.glow=[0,0,0];B.tint=INK;B.detail=true;
   for(const sx of [-1,1])for(const sz of [-1,1])B.box('lacq',sx*s/2,(h0+h1)/2,sz*s/2,0.02,h1-h0,0.02,{skip:'UD',d:24});
   for(let k=0;k<4;k++){B.push(0,0,0,k*TAU/4);B.box('lacq',0,(h0+h1)/2,s/2,s,0.012,0.012,{skip:'EW',d:24});B.pop();}
+  B.detail=false;
   B.push(0,h1,0,TAU/8);B.lathe('lacq',[[0.0,0.0],[0.255,0.0],[0.265,0.02],[0.06,0.12],[0.0,0.13]],4,{d:28});B.pop();
   B.pop();bFinial(B,x,y+h1+0.12,z,0.42);
   B.lamp([x,y+(h0+h1)/2,z],LANT,power,0.1,0);
@@ -33,11 +34,12 @@ function bKoto(B){
   for(const sz of [-1,1])B.box('lacq',L/2-0.13,yb/2,sz*0.085,0.035,yb,0.035,{skip:'UD',d:40});
   B.box('lacq',-L/2+0.1,yb/2+0.02,0,0.03,yb-0.04,W*0.8,{skip:'UD',d:40});
   B.box('lacq',-L/2+0.075,top(0)-0.004,0,0.012,0.024,W*0.92,{d:60});B.box('lacq',L/2-0.12,top(0)-0.004,0,0.012,0.024,W*0.92,{d:60});
+  B.detail=true;
   for(let i=0;i<13;i++){const z=lerp(-0.1,0.1,i/12),xb=lerp(-0.4,0.52,i/12),y=top(z);
     B.tint=[1.7,1.5,0.95];B.tube('cloth',[[-L/2+0.075,top(0)+0.011,z],[xb,y+0.062,z],[L/2-0.12,top(0)+0.011,z]],0.0018,3,{d:6});
     B.tint=[1.5,1.45,1.3];B.poly('plaster',[[xb-0.022,y,z+0.005],[xb+0.022,y,z+0.005],[xb,y+0.06,z+0.005]],{d:60});B.poly('plaster',[[xb+0.022,y,z-0.005],[xb-0.022,y,z-0.005],[xb,y+0.06,z-0.005]],{d:60});
     B.quad('plaster',[xb+0.022,y,z+0.005],[0,0,-0.01],[-0.022,0.06,0],{d:60});B.quad('plaster',[xb-0.022,y,z-0.005],[0,0,0.01],[0.022,0.06,0],{d:60});}
-  B.tint=[1,1,1];
+  B.detail=false;B.tint=[1,1,1];
 }
 
 /* 悬在竖井正中的筝台 */
@@ -69,7 +71,7 @@ function buildDeck(){
   for(const sx of [-1,1]){
     B.tint=VERM;B.box('wood',sx*rx,-0.1,0,0.1,0.24,2*L,{skip:'NS'});
     for(const [yy,hh,ww] of [[0.88,0.07,0.09],[0.56,0.045,0.05],[0.2,0.05,0.05]])B.box('wood',sx*rx,yy,0,ww,hh,2*L,{skip:'NS'});
-    for(let i=0;i<16;i++){const zz=-L+(i+0.5)*2*L/16;if(Math.abs(Math.abs(zz)-1.44)<0.12)continue;B.box('wood',sx*rx,0.38,zz,0.03,0.32,0.03,{skip:'UD',d:16});}
+    B.detail=true;for(let i=0;i<16;i++){const zz=-L+(i+0.5)*2*L/16;if(Math.abs(Math.abs(zz)-1.44)<0.12)continue;B.box('wood',sx*rx,0.38,zz,0.03,0.32,0.03,{skip:'UD',d:16});}B.detail=false;
     for(const zz of [-1.44,1.44]){if((sx>0)===(zz<0))bToro(B,sx*rx,0,zz,1.4,2.6);else{B.tint=VERM;B.box('wood',sx*rx,0.52,zz,0.1,1.04,0.1,{skip:'UD'});bFinial(B,sx*rx,1.04,zz);}}
   }
   B.tint=[1,1,1];for(const zz of [-1.44,1.44])B.box('wood',0,-0.31,zz,2*Wd+0.34,0.2,0.18);
@@ -99,10 +101,11 @@ function buildRoof(){
     B.quad('wood',[-E,0,E],[2*E,0,0],[0,y0,0],{d:8});
     const apex=even?[[rl,hr,0],[-rl,hr,0]]:[[0,hr,rl]];
     B.tint=[1.7,1.8,2.0];B.poly('tile',[[-E,y0,E],[E,y0,E],...apex],{ts:1.2,d:10,uo:0,vo:0});
-    B.tint=[1.5,1.6,1.8];
+    B.tint=[1.5,1.6,1.8];B.detail=true;
     for(let u=-E+0.16;u<E-0.1;u+=0.31){const au=Math.abs(u);let p;
       if(even){const t=Math.min(1,(E-au)/(E-rl));p=[u,y0+(hr-y0)*t,E*(1-t)];}else{const t=(E-au)/E;p=[u,y0+(hr-y0)*t,E-(E-rl)*t];}
       if(p[1]-y0<0.12)continue;B.tube('tile',[[u,y0+0.02,E+0.03],[p[0],p[1]+0.02,p[2]]],0.05,5,{d:6});}
+    B.detail=false;
     B.tube('tile',[[E+0.04,y0+0.03,E+0.04],even?[rl,hr+0.03,0]:[0,hr+0.03,rl]],[0.085,0.075],6,{d:8});
     B.tint=[1,1,1];B.pop();
   }

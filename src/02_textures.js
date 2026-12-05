@@ -117,6 +117,51 @@ function paintFusumaAtlas(R){
   return c;
 }
 
+/* 另外两幅障壁画，不是每间屋都画松：上半张金地红枫流水，下半张银地墨竹月。手机上用半幅尺寸 */
+function paintFusumaAlt(R){
+  const K=SMALL?0.5:1,c=cnv(2048*K,2048*K),g=c.getContext('2d');g.scale(K,K);
+  const leaf=(y0,base,hi,lo,seam)=>{g.fillStyle=base;g.fillRect(0,y0,2048,1024);
+    for(let y=y0;y<y0+1024;y+=64)for(let x=0;x<2048;x+=64){g.fillStyle=R()<0.5?`rgba(${hi},${0.10+R()*0.22})`:`rgba(${lo},${0.05+R()*0.16})`;g.fillRect(x,y,64,64);}
+    g.strokeStyle=seam;g.lineWidth=1;for(let y=y0;y<=y0+1024;y+=64){g.beginPath();g.moveTo(0,y+0.5);g.lineTo(2048,y+0.5);g.stroke();}for(let x=0;x<=2048;x+=64){g.beginPath();g.moveTo(x+0.5,y0);g.lineTo(x+0.5,y0+1024);g.stroke();}};
+  const bands=(y0,h,count,fill,edge)=>{for(let i=0;i<count;i++){const y=y0+R()*h,x=R()*2048-400,len=520+R()*900,th=30+R()*46;
+      for(let k=0;k<3;k++){g.fillStyle=fill;g.beginPath();g.roundRect(x+(k%2?len*0.18:0),y+k*th*0.9,len*(1-k*0.22),th,th/2);g.fill();g.strokeStyle=edge;g.lineWidth=1.5;g.stroke();}}};
+  /* —— 金地红枫流水 —— */
+  g.save();g.beginPath();g.rect(0,0,2048,1024);g.clip();
+  leaf(0,'#b48d38','232,196,104','120,84,26','rgba(88,60,18,0.35)');
+  bands(40,240,4,'rgba(236,204,120,0.9)','rgba(120,84,30,0.45)');
+  for(let k=0;k<8;k++){const yy=772+k*34;g.strokeStyle=k%2?'rgba(24,52,92,0.92)':'rgba(240,244,240,0.9)';g.lineWidth=k%2?20:5;g.lineCap='butt';g.beginPath();g.moveTo(0,yy);
+    for(let x=0;x<=2048;x+=16)g.lineTo(x,yy+Math.sin(x/2048*TAU*3+k*0.7)*30+Math.sin(x/2048*TAU*7+k)*9);g.stroke();}
+  const tips=[];
+  const twig=(x,y,a,len,w,depth)=>{const n=10;
+    for(let i=0;i<n;i++){const nx=x+Math.cos(a)*len/n,ny=y+Math.sin(a)*len/n,ww=w*(1-i/n*0.7);g.strokeStyle='#2a170c';g.lineWidth=ww;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(nx,ny);g.stroke();
+      g.strokeStyle='rgba(120,78,40,0.5)';g.lineWidth=ww*0.28;g.beginPath();g.moveTo(x-ww*0.2,y-ww*0.2);g.lineTo(nx-ww*0.2,ny-ww*0.2);g.stroke();
+      x=nx;y=ny;a+=(R()-0.5)*0.5;
+      if(depth<2&&i>2&&R()<0.42)twig(x,y,a+(R()<0.5?-1:1)*(0.5+R()*0.6),len*(0.4+R()*0.25),ww*0.6,depth+1);
+      if(depth>0&&i>3)tips.push([x,y]);}
+    tips.push([x,y]);};
+  twig(2090,40,2.62,1180,58,0);twig(2090,330,2.95,640,30,1);
+  const maple=(x,y,r,rot,col)=>{g.fillStyle=col;g.beginPath();for(let k=0;k<14;k++){const a=rot+k/14*TAU,rr=k%2?r*0.36:r*(0.72+0.28*Math.cos(k/14*TAU));g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}g.closePath();g.fill();};
+  const red=()=>{const q=R();return q<0.5?'#a8281a':q<0.8?'#c4521a':'#7c1712';};
+  for(const [x,y] of tips)for(let k=0;k<5;k++)maple(x+(R()-0.5)*120,y+(R()-0.5)*96,16+R()*20,R()*TAU,red());
+  for(let i=0;i<20;i++)maple(R()*2048,730+R()*270,11+R()*11,R()*TAU,red());
+  g.restore();
+  /* —— 银地墨竹月 —— */
+  g.save();g.beginPath();g.rect(0,1024,2048,1024);g.clip();
+  leaf(1024,'#a39f92','226,224,212','92,90,84','rgba(60,58,52,0.32)');
+  g.fillStyle='rgba(246,244,232,0.96)';g.beginPath();g.arc(430,1024+300,150,0,TAU);g.fill();g.strokeStyle='rgba(70,68,60,0.35)';g.lineWidth=2;g.stroke();
+  bands(1024+110,280,5,'rgba(216,214,202,0.85)','rgba(80,78,70,0.4)');
+  for(let b=0;b<9;b++){let x=880+b*124+(R()-0.5)*80,y=2048+20;const lean=(R()-0.5)*0.2,w=14+R()*16,ink=0.5+R()*0.45,seg=92+R()*50,top=1024+50+R()*380;
+    while(y>top){const ny=y-seg,nx=x+lean*seg;g.lineCap='butt';g.strokeStyle=`rgba(26,30,28,${ink})`;g.lineWidth=w;g.beginPath();g.moveTo(x,y-3);g.lineTo(nx,ny+3);g.stroke();
+      g.strokeStyle=`rgba(206,206,194,${ink*0.35})`;g.lineWidth=w*0.22;g.beginPath();g.moveTo(x-w*0.22,y-3);g.lineTo(nx-w*0.22,ny+3);g.stroke();
+      if(R()<0.55){const dir=R()<0.5?-1:1;
+        for(let l=0;l<5;l++){const a=dir>0?-0.2+R()*1.0:Math.PI+0.2-R()*1.0,ll=80+R()*90,tx=nx+Math.cos(a)*ll,ty=ny+Math.abs(Math.sin(a))*ll*0.9+ll*0.25,mx=(nx+tx)/2,my=(ny+ty)/2,px=-(ty-ny)/ll*13,py=(tx-nx)/ll*13;
+          g.fillStyle=`rgba(22,28,24,${0.5+R()*0.42})`;g.beginPath();g.moveTo(nx,ny);g.quadraticCurveTo(mx+px,my+py,tx,ty);g.quadraticCurveTo(mx-px,my-py,nx,ny);g.fill();}}
+      x=nx;y=ny;}}
+  bands(1024+720,240,4,'rgba(216,214,202,0.8)','rgba(80,78,70,0.4)');
+  g.restore();
+  return c;
+}
+
 const TEX={};
 /* 实拍贴图一共三四兆：边下边报进度，断了或卡住都自动重试两次；地址带构建号，换过图的老访客不会拿到旧缓存 */
 const STALL_MS=20000;
@@ -168,4 +213,5 @@ async function loadTextures(onProgress){
   TEX.paper=texFrom(paintPaper(R,false));TEX.lampPaper=texFrom(paintLampPaper(R));TEX.heri=texFrom(paintHeri(R));TEX.cloth=texFrom(paintCloth(R));
   const tile=paintTile(R);TEX.tile=texFrom(tile.color);TEX.tileN=texFrom(tile.normal,false);TEX.brass=texFrom(paintBrass(R));
   TEX.fusuma=texFrom(paintFusumaAtlas(R),true,false);
+  TEX.fusuma2=texFrom(paintFusumaAlt(rng(11)),true,false);
 }

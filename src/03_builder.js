@@ -115,11 +115,11 @@ class Builder{
     const geo=new THREE.BufferGeometry(),mats=[];let vo=0,io=0,last=null;
     for(const b of use){P.set(b.P,vo*3);N.set(b.N,vo*3);U.set(b.U,vo*2);L.set(b.L,vo*2);C.set(b.C,vo*3);S.set(b.S,vo*3);G.set(b.G,vo*3);M.set(b.M,vo*3);
       for(let i=0;i<b.I.length;i++)I[io+i]=b.I[i]+vo;
-      if(last&&last.mat===b.mat)last.count+=b.I.length;else{last={mat:b.mat,start:io,count:b.I.length};mats.push(last);}
+      if(last&&last.mat===b.mat&&last.detail===b.detail)last.count+=b.I.length;else{last={mat:b.mat,detail:b.detail,start:io,count:b.I.length};mats.push(last);}
       vo+=b.n;io+=b.I.length;}
     geo.setIndex(new THREE.BufferAttribute(I,1));
     const set=(k,a,n)=>geo.setAttribute(k,new THREE.BufferAttribute(a,n));set('position',P,3);set('normal',N,3);set('uv',U,2);set('aLm',L,2);set('aTint',C,3);set('aSlide',S,3);set('aGlow',G,3);set('aMeta',M,3);
-    mats.forEach((g,i)=>geo.addGroup(g.start,g.count,i));geo.userData.mats=mats.map(g=>g.mat);geo.userData.nv=nv;geo.userData.tris=ni/3;
+    mats.forEach((g,i)=>geo.addGroup(g.start,g.count,i));geo.userData.mats=mats.map(g=>g.mat);geo.userData.detail=mats.map(g=>g.detail);geo.userData.nv=nv;geo.userData.tris=ni/3;
     geo.computeBoundingSphere();geo.computeBoundingBox();
     return geo;
   }
