@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>千间回廊</title>
+<meta name="description" content="拨一下弦，整座楼阁就重新排列。四千五百多间和风木屋层层叠叠，没有尽头；每一扇纸门、每一道木纹的光影都在浏览器里现场算出来。">
+<meta name="theme-color" content="#070504">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="千间回廊">
+<meta property="og:title" content="千间回廊">
+<meta property="og:description" content="拨一下弦，整座楼阁就重新排列。四千五百多间和风木屋层层叠叠，没有尽头，全部在浏览器里实时渲染。">
+<meta property="og:url" content="https://qingchu9909.github.io/qianjian-huilang/">
+<meta property="og:image" content="https://qingchu9909.github.io/qianjian-huilang/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="夜色里层层叠叠的和风木构楼阁，纸拉门透出暖光">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070504'/%3E%3Crect x='20' y='12' width='24' height='38' rx='2' fill='%23ffb054'/%3E%3Cpath d='M20 25h24M20 37h24M32 12v38' stroke='%23a3501f' stroke-width='2'/%3E%3Cpath d='M16 12h32M16 50h32M22 50v6M42 50v6' stroke='%23e8553a' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="fonts/noto-serif-sc-500.woff2?v=__BUILD__" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three.module.min.js?v=__BUILD__">
+<style>
+/* 标题和遮罩文字用的宋体：只截了页面上用到的那一百多个字（Noto Serif SC，SIL OFL） */
+@font-face{font-family:"QJ Serif";font-weight:500;font-display:swap;src:url("fonts/noto-serif-sc-500.woff2?v=__BUILD__") format("woff2")}
+@font-face{font-family:"QJ Serif";font-weight:700;font-display:swap;src:url("fonts/noto-serif-sc-700.woff2?v=__BUILD__") format("woff2")}
+:root{
+  /* 单一夜景：灯笼的暖光压在木头的深褐上，字用纸色；画面是主角，信息贴边 */
+  --night:#070504;
+  --ink:#f4e6cb;
+  --ink-dim:#b9a685;
+  --amber:#ffb054;
+  --vermilion:#e8553a;
+  --panel:rgba(14,9,6,.62);
+  --line:rgba(255,206,150,.28);
+  --font-display:"QJ Serif","Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --font-body:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--night);color:var(--ink);font-family:var(--font-body);overflow:hidden;-webkit-font-smoothing:antialiased}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#gl.drag{cursor:grabbing}
+.scrim{position:fixed;left:0;right:0;bottom:0;height:38%;background:linear-gradient(to top,rgba(5,3,2,.82),rgba(5,3,2,0));pointer-events:none}
+.scrim-top{display:none;position:fixed;left:0;right:0;top:0;height:30%;background:linear-gradient(to bottom,rgba(5,3,2,.74),rgba(5,3,2,0));pointer-events:none;transition:opacity 1.6s ease}
+.scrim-top.quiet{opacity:0}
+#card{position:fixed;left:clamp(16px,3vw,40px);bottom:clamp(18px,3.4vw,40px);max-width:min(30rem,calc(100% - 32px));pointer-events:none;transition:opacity 1.6s ease,transform 1.6s ease}
+#card.quiet{opacity:0;transform:translateY(8px)}
+h1{font-family:var(--font-display);font-weight:700;font-size:clamp(1.7rem,3.4vw,2.6rem);line-height:1.15;margin:0 0 .5rem;letter-spacing:.12em;text-wrap:balance;text-shadow:0 2px 24px rgba(0,0,0,.7)}
+.sub{margin:0 0 .5rem;font-size:.95rem;line-height:1.65;max-width:28em;text-wrap:pretty;text-shadow:0 1px 10px rgba(0,0,0,.8)}
+.stats span{white-space:nowrap}
+.stats{margin:0;font-size:.8rem;color:var(--ink-dim);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+#dock{position:fixed;right:clamp(16px,3vw,40px);bottom:clamp(18px,3.4vw,40px);display:flex;flex-direction:column;align-items:flex-end;gap:10px;max-width:calc(100% - 32px)}
+#hint{margin:0;font-size:.8rem;color:var(--ink-dim);text-shadow:0 1px 8px rgba(0,0,0,.9)}
+#hint b{color:var(--amber);font-weight:600}
+.controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+button{font:inherit;color:var(--ink);background:none;border:0;cursor:pointer}
+.pill{padding:.5rem 1rem;border-radius:999px;font-size:.88rem;line-height:1.2;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:color .2s,border-color .2s,background .2s,transform .12s}
+.pill[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+.pill.primary{background:var(--amber);border-color:var(--amber);color:#1c1006;font-weight:600;padding-inline:1.25rem}
+.pill.primary:active{transform:scale(.96)}
+.pill:disabled{opacity:.55;cursor:default}
+.pill.primary.hit{animation:hit .7s ease-out}
+@keyframes hit{0%{box-shadow:0 0 0 0 rgba(255,176,84,.75)}100%{box-shadow:0 0 0 22px rgba(255,176,84,0)}}
+#hint .kbd{white-space:nowrap}
+#shotBtn{padding:0;color:inherit;font-size:inherit}
+#shotBtn:hover b{text-decoration:underline;text-underline-offset:3px}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+#veil{position:fixed;inset:0;display:grid;place-items:center;background:var(--night);transition:opacity 1.6s ease;z-index:5}
+.veil-in{display:flex;flex-direction:column;align-items:center;gap:20px}
+#bar{width:min(220px,52vw);height:1px;background:rgba(255,206,150,.16);overflow:hidden;transition:opacity .8s ease}
+#bar i{display:block;height:100%;background:var(--amber);box-shadow:0 0 8px var(--amber);transform-origin:left;transform:scaleX(0);transition:transform .35s ease-out}
+#bar.done{opacity:0}
+#retry{margin-top:4px}
+#veil.gone{opacity:0;pointer-events:none}
+#veil p{white-space:pre-line;font-family:var(--font-display);font-size:1.05rem;line-height:1.8;letter-spacing:.14em;color:var(--ink-dim);margin:0;padding:0 24px;text-align:center;max-width:32em}
+@media (max-width:900px){
+  .scrim{height:32%}
+  .scrim-top{display:block}
+  #card{bottom:auto;top:16px}
+  h1{font-size:1.5rem}
+  .sub{font-size:.86rem}
+  #dock{left:16px;right:16px;align-items:center}
+  .controls{justify-content:center}
+}
+@media (max-width:900px) and (max-height:480px){.scrim-top{height:46%}}
+@media (pointer:coarse){.pill{padding:.78rem 1.1rem}.pill.primary{padding-inline:1.5rem}#kbdHint{display:none}#shotBtn{padding:.5rem 0}}
+@media (max-width:560px){
+  .controls{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:24rem}
+  .pill.primary{grid-column:1/-1}
+  .pill{padding:.78rem .5rem}
+}
+@media (prefers-reduced-motion:reduce){#card,#veil,.scrim-top,#bar,#bar i{transition:none}.pill.primary.hit{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="无尽层叠的和风木构回廊：纸拉门透出暖光，榻榻米房间和栏杆回廊朝各个方向堆叠，消失在雾里"></canvas>
+<div class="scrim" aria-hidden="true"></div>
+<div class="scrim-top" id="scrimTop" aria-hidden="true"></div>
+<header id="card">
+  <h1>千间回廊</h1>
+  <p class="sub">拨一下弦，整座楼阁就重新排列。每一扇纸门、每一道木纹的光影都是现场算出来的。</p>
+  <p class="stats" id="stats">正在搭建…</p>
+</header>
+<div id="dock">
+  <p id="hint"><button type="button" id="shotBtn" aria-label="换下一个镜头">镜头 <b id="shot">启幕</b></button> · 拖动环顾，点画面拨弦<span class="kbd" id="kbdHint">，← → 换镜头</span></p>
+  <div class="controls">
+    <button type="button" class="pill primary" id="strum">拨弦</button>
+    <button type="button" class="pill" id="director" aria-pressed="true">自动运镜</button>
+    <button type="button" class="pill" id="sound" aria-pressed="false">开启声音</button>
+  </div>
+</div>
+<div id="veil"><div class="veil-in">
+  <p id="veilMsg" role="status">正在立柱、糊纸、点灯…</p>
+  <div id="bar" aria-hidden="true"><i></i></div>
+  <button type="button" class="pill" id="retry" hidden>重新加载</button>
+  <noscript><style>#veilMsg,#bar{display:none}</style><p>这一页要打开 JavaScript 才能把楼阁搭出来。</p></noscript>
+</div></div>
+<script>
+/* 太旧的浏览器连下面的模块脚本都跑不起来，遮罩就会一直停在“正在…”：页面加载完还没开工，就直说 */
+addEventListener('load',function(){setTimeout(function(){if(window.__qjBoot)return;
+  document.getElementById('veilMsg').textContent='这个浏览器版本太旧，搭不起这座楼阁。\n请换用新版 Chrome、Edge、Safari 或 Firefox 打开。';
+  document.getElementById('bar').className='done';},800);});
+</script>
+<script type="module">
+/*__JS__*/
+</script>
+</body>
+</html>
