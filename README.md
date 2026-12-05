@@ -40,3 +40,9 @@ python3 -m http.server 8000   # 然后打开 http://localhost:8000
 - 标题字体：[Noto Serif SC](https://fonts.google.com/noto/specimen/Noto+Serif+SC)，只截取了页面用到的字，SIL Open Font License 1.1（见 `fonts/OFL.txt`）
 - three.js r170：MIT License（见 `vendor/LICENSE`）
 - 纸、金箔障壁画、挂轴、屏风、瓦片、布纹：代码现场画的
+
+## 版权
+
+© 2026 qingchu9909，保留所有权利。
+
+欢迎打开来玩、把链接分享给别人。本仓库没有采用开源许可证：除上面「素材」里列出的第三方内容按各自的许可证使用外，这里的代码、画面和文字未经许可不得复制、修改、再发布或用于商业用途。想用的话请先开一个 issue 联系我。
